@@ -4,16 +4,52 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
   <meta name="theme-color" content="#051527">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="NUL 2027">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="NUL 2027, le hockey de garage à Rivière-du-Loup. Les Blancs contre les Noirs, trois périodes et un arbitre qui aime son sifflet.">
   <title>NUL 2027 · Hockey de garage</title>
   <link rel="icon" href="assets/embleme.png">
   <link rel="apple-touch-icon" href="assets/icone.png">
-  <link rel="manifest" href="app.webmanifest">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="manifest" href="app.webmanifest?v=8">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
-  <img id="logo" src="assets/embleme.png" hidden alt="">
+  <img id="logo" src="assets/embleme.png" alt="Chargement de NUL 2027">
+  <noscript>Active JavaScript dans ton navigateur pour lancer NUL 2027.</noscript>
+  <main id="phoneStart" class="page" hidden>
+    <div class="phoneIntro">
+      <img class="shield" alt="NUL">
+      <h1>NUL <b>2027</b></h1>
+      <div class="location"><i></i>Rivière-du-Loup <span>◆</span> Québec <i></i></div>
+    </div>
+    <section class="phoneActions">
+      <div id="phonePrompt">
+        <span data-icon="rotate"></span>
+        <p>Tiens ton téléphone à l’horizontale, le haut vers la gauche.</p>
+      </div>
+      <p id="phoneClock" hidden></p>
+      <div id="phoneHelp" hidden>
+        <h2 id="phoneNotice" role="status"></h2>
+        <p id="phoneStay" hidden>Le navigateur a refusé le plein écran. Garde cet onglet ouvert et réessaie pour retrouver ton match.</p>
+        <ol id="iosSteps" hidden>
+          <li>Ouvre ce lien dans <b>Safari</b>.</li>
+          <li>Touche <b>Partager</b> puis <b>Sur l’écran d’accueil</b>.</li>
+          <li>Active <b>Ouvrir comme app web</b> si proposé, puis touche <b>Ajouter</b>.</li>
+          <li>Lance <b>NUL 2027</b> depuis son icône.</li>
+        </ol>
+        <ol id="androidSteps" hidden>
+          <li>Ouvre ce lien dans <b>Chrome</b> et touche <b>Jouer en plein écran</b>.</li>
+          <li>Si le blocage persiste, installe le jeu depuis le menu <b>⋮</b> de Chrome et lance <b>NUL 2027</b> depuis son icône.</li>
+        </ol>
+      </div>
+      <button class="primary" id="enterPhone"><span data-icon="expand"></span><span id="phoneAction">Jouer en plein écran</span></button>
+      <button class="minor" id="phoneCopy" hidden>Copier le lien</button>
+      <input id="phoneLink" aria-label="Lien du jeu" readonly hidden>
+    </section>
+  </main>
+  <div id="gameShell">
   <main id="home" class="page">
     <div class="art"></div>
     <header class="top">
@@ -100,6 +136,7 @@
       <input id="fullLink" readonly aria-label="Lien du jeu" hidden>
     </div>
   </aside>
+  </div>
   <aside id="loadHelp" class="page" role="alert" hidden>
     <strong>Le jeu n’a pas pu démarrer.</strong>
     <p>Si tu es dans Messenger, ouvre le lien dans Safari ou Chrome. Tu peux aussi le copier ci-dessous.</p>
@@ -113,6 +150,6 @@
       }
     },10000)
   </script>
-  <script type="module" src="src/main.js?v=7"></script>
+  <script type="module" src="src/main.js?v=8"></script>
 </body>
 </html>

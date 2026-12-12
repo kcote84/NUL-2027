@@ -8,11 +8,16 @@ Les Blancs contre les Noirs, à Rivière-du-Loup. Un jeu de hockey de garage en 
 
 ## Commencer un match
 
-Tourne le téléphone à l’horizontale. Choisis ton équipe et le niveau Recrue, Pro ou Étoile. Dans **Commandes**, règle la durée d’une période à 1, 2 ou 4 minutes de jeu actif. Le cadran affiche 20 minutes accélérées. Les arrêts de jeu suspendent le temps.
+Sur téléphone, touche **Jouer en plein écran**. Le jeu attend que le navigateur confirme le plein écran et demande de masquer les barres de navigation. Si la rotation est verrouillée, tourne le haut du téléphone vers la gauche. Le jeu pivote tout seul. Sur ordinateur, le plein écran reste facultatif.
 
-Pour masquer les barres du navigateur, touche **Plein écran** au démarrage ou l’icône à quatre coins sur l’accueil, dans **Tes trios** ou dans **Pause**. Tu peux en sortir et reprendre ton match au même chrono.
+Si le navigateur intégré à Messenger bloque le plein écran, utilise **Copier le lien** avant de commencer.
 
-Si le navigateur refuse le plein écran, tu peux continuer à jouer dans l’espace disponible. Si Messenger garde l’écran vertical, touche **Jouer de côté** et oriente le haut du téléphone vers la gauche. Les commandes suivent la rotation du jeu. Si l’écran pivote ensuite tout seul, le jeu reprend sa disposition normale. Pour essayer un autre navigateur, touche **Copier le lien** et colle-le dans Safari ou Chrome. Une partie en cours reste dans son onglet d’origine.
+- Sur **Android**, ouvre le lien dans Chrome. Tu peux aussi [installer le jeu depuis le menu de Chrome](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=fr) et le lancer depuis son icône.
+- Sur **iPhone**, si le plein écran est indisponible, ouvre le lien dans Safari. Touche **Partager** puis **Sur l’écran d’accueil**. Active **Ouvrir comme app web** si l’option apparaît et touche **Ajouter**. Lance le jeu depuis l’icône NUL 2027 pour jouer sans la barre de Safari. [Guide Apple](https://support.apple.com/fr-ca/guide/iphone/iphea86e5236/27/ios/27).
+
+Les indicateurs du système, comme la barre de gestes, dépendent du téléphone. Si tu sors du plein écran en cours de match, le jeu se met en pause. Garde le même onglet ouvert. Touche **Retour au plein écran** puis **Reprendre**. Une partie ne se transfère pas à un autre navigateur.
+
+Choisis ton équipe et le niveau Recrue, Pro ou Étoile. Dans **Commandes**, règle la durée d’une période à 1, 2 ou 4 minutes de jeu actif. Le cadran affiche 20 minutes accélérées. Les arrêts de jeu suspendent le temps.
 
 ### Composer tes trios
 

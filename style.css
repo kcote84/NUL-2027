@@ -19,6 +19,9 @@ h1,h2,p,h3{margin:0}
 h1,h2,h3,.primary,.minor{text-transform:uppercase}
 h1,h3,.primary,.minor{font:var(--display)}
 [hidden]{display:none!important}
+html:not([data-ready]) #gameShell{visibility:hidden}
+#logo{position:fixed;inset:0;margin:auto;width:min(26vmin,144px);height:auto}
+[data-ready] #logo{display:none}
 .page{position:fixed;inset:0}
 #home{isolation:isolate;background:#041326;display:flex;align-items:center;overflow:hidden}
 .art{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(0,10,23,.56),#02142a29 38%,transparent 54%),url(assets/duel.webp) no-repeat 60% 50%/cover}
@@ -168,7 +171,7 @@ html:has(#modal:not([hidden])){touch-action:pan-y}
 .browserHelp{margin:1.6vh 0 auto;display:flex;align-items:center;flex-direction:column;gap:8px;border-top:1px solid var(--border);padding-top:2.3vh;font-size:14px}
 #rotate .minor{flex:none;text-transform:none;font:inherit;font-size:15px;padding:11px 20px;color:var(--blue)}
 #loadHelp{display:flex;justify-content:center;z-index:6}
-#gameLink,#loadHelp input,#fullLink{width:min(80vw,325px);padding:10px 4px;text-align:center;font:16px Arial,sans-serif;color:white;background:#071a30;border:1px solid var(--border);user-select:text;-webkit-user-select:text}
+#gameLink,#loadHelp input,#fullLink,#phoneLink{width:min(80vw,325px);padding:10px 4px;text-align:center;font:16px Arial,sans-serif;color:white;background:#071a30;border:1px solid var(--border);user-select:text;-webkit-user-select:text}
 #fullHelp{z-index:5;pointer-events:none}
 .fullMessage{position:absolute;right:var(--right);top:calc(var(--btn) + 6vmin);width:min(45%,390px);max-height:72%;overflow-y:auto;touch-action:pan-y;pointer-events:auto;background:#071b30f7;border:1px solid #44d9ff9c;border-radius:9px;padding:clamp(10px,2.5vmin,20px);box-shadow:0 5px 25px #0008;font-size:clamp(12px,3.4vmin,17px)}
 #dismissFull{float:right;margin-left:10px;width:32px;height:32px;font-size:14px}
@@ -181,6 +184,56 @@ html:has(#modal:not([hidden])){touch-action:pan-y}
   #rotate span{margin:0;font-size:5vh}
   #rotate p{font-size:14px}
   #rotate .browserHelp{padding-top:1.3vh;margin-top:.65vh}
+}
+/* Pas de rotation ni d'accès au match tant que le navigateur garde ses barres. */
+html:has(#phoneStart:not([hidden])),body:has(#phoneStart:not([hidden])){touch-action:pan-y}
+#phoneStart{
+  background:linear-gradient(0deg,#021123 4%,#02132ac9 44%,#02132a4d),url(assets/duel.webp) 73% center/cover;
+  display:flex;flex-direction:column;align-items:center;gap:clamp(24px,7vh,70px);
+  padding:max(20px,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(6vw,env(safe-area-inset-left));
+  overflow:auto;touch-action:pan-y;text-align:center
+}
+.phoneIntro,.phoneActions,#phonePrompt{display:flex;flex-direction:column;align-items:center;flex:none}
+.phoneIntro{margin-top:auto;filter:drop-shadow(0 2px 12px #021228aa)}
+.phoneIntro .shield{height:clamp(68px,23vmin,120px);margin-bottom:4vmin}
+.phoneIntro h1{font-size:clamp(48px,17vmin,84px);transform-origin:center}
+.phoneIntro .location{width:100%;letter-spacing:.1em;margin:2vmin 0 0;font-size:clamp(10px,2.8vmin,14px)}
+.phoneActions{margin-bottom:auto;gap:clamp(12px,4vmin,24px);width:min(100%,360px);font-size:clamp(15px,4vmin,18px)}
+#phonePrompt{gap:3vmin;max-width:19em;line-height:1.45;text-wrap:balance}
+#phonePrompt span{color:var(--blue);font-size:clamp(28px,9vmin,44px)}
+#phoneStart .primary{min-height:clamp(48px,14vmin,60px);font-size:clamp(20px,5.8vmin,26px)}
+#phoneStart .primary svg{width:1em;height:1em}
+#phoneStart .minor{flex:none;min-height:44px;width:100%;text-transform:none;color:var(--blue);font:inherit}
+#phoneLink{width:100%}
+#phoneHelp{width:100%;text-align:left}
+#phoneHelp h2{color:var(--blue);font:var(--display);font-size:clamp(21px,6.4vmin,30px);line-height:1.08;margin-bottom:.6em}
+#phoneHelp ol{margin:0;padding:0;list-style:none;counter-reset:step}
+#phoneHelp li{counter-increment:step;padding-left:2em;position:relative;color:#d8e9fb}
+#phoneHelp li+li{margin-top:.72em}
+#phoneHelp li::before{content:counter(step);position:absolute;left:0;background:#10354c;color:var(--blue);width:1.45em;line-height:1.45;border-radius:50%;text-align:center}
+#phoneHelp b{color:white}
+@media(orientation:portrait){
+  #phoneStart{
+    padding-top:max(env(safe-area-inset-top),18vh);gap:clamp(18px,7vmin,32px);
+    background:linear-gradient(0deg,#021123 25%,#021123df 51%,#02132a08 82%),url(assets/duel.webp) 72% top/auto 76% no-repeat,#021123
+  }
+  .phoneIntro .shield{display:none}
+}
+@media(orientation:portrait) and (max-height:620px){
+  #phoneStart{padding-top:max(9vh,env(safe-area-inset-top))}
+}
+@media(orientation:landscape){
+  #phoneStart{display:grid;grid-template-columns:4fr 5fr;gap:5vw;padding-block:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-bottom));background-image:linear-gradient(90deg,#04132680,#0213298f 65%,#031327b0),url(assets/duel.webp)}
+  #phoneStart:has(#phoneHelp:not([hidden])){background-image:linear-gradient(90deg,#04132680,#021329ef 55%),url(assets/duel.webp)}
+  .phoneIntro,.phoneActions{margin:auto}
+  #phonePrompt{display:none}
+  #phoneStart .phoneActions{font-size:clamp(13px,4.1vmin,17px);gap:clamp(8px,3.4vmin,16px)}
+  #phoneStart .primary{min-height:clamp(41px,13.8vh,54px);font-size:clamp(18px,5.8vh,24px)}
+  #phoneStart .minor{min-height:38px}
+}
+@media(max-height:330px) and (orientation:landscape){
+  #phoneHelp li+li{margin-top:.35em}
+  .phoneIntro h1{font-size:min(12vw,18vh)}
 }
 @media (hover:hover){
   .options button:hover,.round:hover,.minor:hover,#lines:hover{background:#174868;border-color:var(--blue)}

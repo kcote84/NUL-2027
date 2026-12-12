@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fullscreenControls} from '../src/fullscreen.js'
+import {fullscreenControls,phonePlatform,requiresFullscreen} from '../src/fullscreen.js'
 
 function fixture(){
   const doc=new EventTarget()
@@ -62,7 +62,7 @@ test('WebKit sans promesse, deux boutons successifs et sortie par le navigateur'
   assert.deepEqual(f.failures,[])
 })
 
-test('L’absence de permission ou de méthode laisse le jeu utilisable',()=>{
+test('L’absence de permission ou de méthode signale un refus',()=>{
   const f=fixture()
   f.toggle()
   f.doc.fullscreenEnabled=false
@@ -73,6 +73,57 @@ test('L’absence de permission ou de méthode laisse le jeu utilisable',()=>{
   assert.deepEqual(f.failures,[true,true])
   assert.deepEqual(f.locks,[])
   assert.equal(f.active(),false)
+})
+
+test('Le mode téléphone ne dépend ni de la rotation ni de la taille de la fenêtre sur ordinateur',()=>{
+  for(const screen of [{width:390,height:844},{width:844,height:390}]){
+    assert.equal(phonePlatform({userAgent:'iPhone Mobile Safari'},screen,true),'ios')
+    assert.equal(phonePlatform({userAgent:'Android Mobile FB_IAB'},screen,false),'android')
+    assert.equal(phonePlatform({userAgentData:{mobile:true}},screen,false),'android')
+    assert.equal(phonePlatform({},screen,true),'android')
+    assert.equal(phonePlatform({userAgent:'Windows NT 10.0'},screen,false),null)
+  }
+  assert.equal(phonePlatform({maxTouchPoints:10},{width:1920,height:1080},true),null)
+  assert.equal(phonePlatform({userAgent:'iPad Mobile Safari'},{width:820,height:1180},true),null)
+})
+
+test('Le match attend la confirmation et se rebloque à la sortie, y compris après un double toucher',()=>{
+  const f=fixture(),mode={matches:false}
+  const blocked=()=>requiresFullscreen('android',f,mode,{})
+  assert.equal(f.available(),false)
+  assert.ok(blocked())
+  let requests=0
+  f.root.requestFullscreen=options=>{assert.equal(options.navigationUI,'hide');requests++}
+  f.doc.exitFullscreen=()=>assert.fail('Deuxième toucher interprété comme une sortie')
+  assert.equal(f.available(),true)
+  f.enter();f.enter()
+  assert.ok(blocked())
+  assert.equal(requests,1)
+  f.doc.fullscreenElement=f.root
+  f.doc.dispatchEvent(new Event('fullscreenchange'))
+  f.enter()
+  assert.equal(blocked(),false)
+  f.doc.fullscreenElement=null
+  f.doc.dispatchEvent(new Event('fullscreenchange'))
+  assert.ok(blocked())
+  assert.deepEqual(f.changes,[true,false])
+})
+
+test('L’app installée sans barre fonctionne sans API plein écran. Un navigateur refusé reste bloqué',async()=>{
+  const f=fixture(),mode={matches:false}
+  f.root.requestFullscreen=()=>Promise.reject(Error('Non autorisé'))
+  f.enter()
+  await Promise.resolve()
+  assert.deepEqual(f.failures,[true])
+  assert.equal(requiresFullscreen('ios',f,mode,{standalone:false}),true)
+  assert.equal(requiresFullscreen('ios',f,mode,{standalone:true}),false)
+  assert.equal(requiresFullscreen(null,f,mode,{}),false)
+  assert.equal(requiresFullscreen('android',f,mode,{}),true)
+  assert.equal(requiresFullscreen('android',f,mode,{standalone:true}),true)
+  mode.matches=true
+  assert.equal(requiresFullscreen('android',f,mode,{}),false)
+  mode.matches=false
+  assert.equal(requiresFullscreen('android',f,mode,{}),true)
 })
 
 test('Un seul avis après un refus signalé par événement et par promesse, puis nouvel essai',async()=>{

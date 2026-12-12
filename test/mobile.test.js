@@ -40,9 +40,9 @@ test('Installation en attente sans prise de contrôle, puis nettoyage ciblé à 
     async open(key){installed.push(key);return {async addAll(files){
       const names=files.map(f=>f.url)
       assert.ok(names.includes('./src/lineup.js'))
-      for(const path of ['./src/game.js','./src/main.js','./src/fullscreen.js','./style.css'])assert.ok(names.includes(path))
+      for(const path of ['./src/game.js','./src/main.js','./src/fullscreen.js','./style.css','./app.webmanifest','./assets/icone-192.png','./assets/icone.png'])assert.ok(names.includes(path))
     }}},
-    async keys(){return ['autre-jeu','nul-2027-6',...installed]},
+    async keys(){return ['autre-jeu','nul-2027-7',...installed]},
     async delete(key){deleted.push(key)}
   }
   runInNewContext(src,{self:sw,caches,URL,Request:class{constructor(path){this.url=path}}})
@@ -53,8 +53,21 @@ test('Installation en attente sans prise de contrôle, puis nettoyage ciblé à 
     await done
   }
   await run('install')
-  assert.notEqual(installed[0],'nul-2027-6')
+  assert.notEqual(installed[0],'nul-2027-7')
   assert.deepEqual(deleted,[])
   await run('activate')
-  assert.deepEqual(deleted,['nul-2027-6'])
+  assert.deepEqual(deleted,['nul-2027-7'])
+})
+
+test('Le manifeste demande le plein écran en paysage depuis la même adresse, avec les deux tailles d’icône',()=>{
+  const manifest=JSON.parse(readFileSync(new URL('../app.webmanifest',import.meta.url),'utf8'))
+  assert.equal(manifest.start_url,'./')
+  assert.equal(manifest.display,'fullscreen')
+  assert.equal(manifest.orientation,'landscape')
+  for(const size of [192,512]){
+    const icon=manifest.icons.find(i=>i.sizes===size+'x'+size)
+    const png=readFileSync(new URL('../'+icon.src,import.meta.url))
+    assert.equal(png.readUInt32BE(16),size)
+    assert.equal(png.readUInt32BE(20),size)
+  }
 })

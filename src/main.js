@@ -4,7 +4,7 @@ import { clockText, clamp } from './rules.js'
 import { View, portrait } from './render.js?v=6'
 import { icon, kit, Sound, padPoint } from './ui.js?v=5'
 import { editLines } from './lineup.js?v=7'
-import { fullscreenControls } from './fullscreen.js?v=7'
+import { fullscreenControls, phonePlatform, requiresFullscreen } from './fullscreen.js?v=8'
 
 const $=id=>document.getElementById(id)
 const all=s=>[...document.querySelectorAll(s)]
@@ -13,16 +13,24 @@ const control={x:0,y:0,boost:false},keys=new Set()
 const prefs={team:0,difficulty:1,minutes:2}
 const small=matchMedia('(pointer:coarse),(max-height:540px)')
 const vertical=matchMedia('(orientation:portrait)')
+const phone=$('phoneStart')&&phonePlatform(navigator,window.screen,matchMedia('(pointer:coarse)').matches)
+const appMode=matchMedia(phone==='ios'?'(display-mode: fullscreen), (display-mode: standalone)':'(display-mode: fullscreen)')
 let game=null,screen='home',paused=false,showTouch=small.matches
 let view,sourceFocus=null,raf=0,prev=0
 let tilt=false,anchor=null,sensorValue=null,tipTimer=0
 let joy=null,turbo=false,sideways=false
 let stopEditing=null
 let helpTimer=0
-const fullscreen=fullscreenControls(document,window.screen.orientation,()=>{
+const fullscreen=fullscreenControls(document,window.screen.orientation,full=>{
+  if(phone){
+    if(!full&&game&&!paused)showPause()
+    syncPhone()
+    return
+  }
   hideFullHelp()
   bindFullscreen()
-},showFullHelp)
+},enter=>phone?syncPhone(true):showFullHelp(enter))
+const needsFull=()=>requiresFullscreen(phone,fullscreen,appMode,navigator)
 const tiltSupport=typeof window.DeviceOrientationEvent!=='undefined' && window.isSecureContext
 function on(id,fn){$(id).onclick=fn}
 function display(id,visible){$(id).hidden=!visible}
@@ -40,7 +48,8 @@ function bindFullscreen(){
   const full=fullscreen.active()
   const label=full?'Quitter le plein écran':'Plein écran'
   all('.expand').forEach(el=>{
-    el.hidden=false
+    el.hidden=Boolean(phone)
+    if(phone)return
     el.title=label
     el.setAttribute('aria-label',label)
     el.innerHTML=icon(full?'compress':'expand')+(el.classList.contains('round')?'':label)
@@ -51,6 +60,50 @@ function bindFullscreen(){
       if(!full&&vertical.matches&&!sideways)turn(true)
     }
   })
+}
+// Sur téléphone, la rotation CSS n'est permise qu'une fois les barres masquées.
+// On garde les menus, les trios et le match en mémoire derrière cet écran.
+function syncPhone(refused=false){
+  if(!phone)return
+  const blocked=needsFull()
+  const gate=$('phoneStart')
+  if(blocked&&game&&!paused)showPause()
+  const rotate=!blocked&&vertical.matches
+  if(sideways!==rotate)turn(rotate)
+  const wasBlocked=!gate.hidden
+  display('gameShell',!blocked)
+  display('phoneStart',blocked)
+  if(!blocked){
+    if(wasBlocked&&screen==='pause')$('resume')?.focus({preventScroll:true})
+    return
+  }
+  if(wasBlocked&&!refused)return
+  const supported=fullscreen.available()
+  const help=refused||!supported
+  const inProgress=Boolean(game&&game.phase!=='final')
+  display('phonePrompt',!help&&!inProgress)
+  display('phoneClock',!help&&inProgress)
+  display('phoneHelp',help)
+  display('phoneCopy',help&&!inProgress)
+  display('phoneLink',false)
+  display('enterPhone',supported||inProgress)
+  $('enterPhone').disabled=false
+  set('phoneCopy','Copier le lien')
+  set('phoneAction',refused?'Réessayer en plein écran':inProgress?'Retour au plein écran':'Jouer en plein écran')
+  if(help){
+    set('phoneNotice',inProgress?'Match en pause':phone==='ios'?'Joue depuis l’écran d’accueil':'Plein écran bloqué ici')
+    display('phoneStay',inProgress)
+    display('iosSteps',phone==='ios'&&!inProgress)
+    display('androidSteps',phone!=='ios'&&!inProgress)
+  }else if(inProgress)set('phoneClock','Match en pause · P'+game.period+' · '+clockText(game.left))
+  gate.scrollTop=0
+}
+function enterPhone(){
+  if(!needsFull()){syncPhone();return}
+  $('enterPhone').disabled=true
+  set('phoneAction','Ouverture…')
+  // Appel synchrone pendant le toucher. Seul le navigateur confirme l’entrée.
+  fullscreen.enter()
 }
 function hideFullHelp(){
   clearTimeout(helpTimer)
@@ -122,6 +175,7 @@ function back(){
 }
 const closeBtn='<button class="round" id="back" aria-label="Retour">'+icon('close')+'</button>'
 function chooseLines(){
+  if(needsFull())return syncPhone()
   screen='editor'
   sound.start();sound.play('tap')
   const team=prefs.team
@@ -209,6 +263,7 @@ function showPause(){
 }
 function resume(){
   if(!game)return
+  if(needsFull())return syncPhone()
   clean();closePanel();screen='match';paused=false
   prev=performance.now()
   sound.start()
@@ -250,7 +305,10 @@ function interval(){
     <button class="primary" id="next">${final?'Rejouer':'Jouer la période '+(g.period+1)} ${icon('next')}</button></footer>`)
   all('#tabs button').forEach((el,i)=>el.onclick=()=>showSheet(i))
   showSheet(g.user)
-  on('next',()=>{if(final)chooseLines();else{g.next();resume()}})
+  on('next',()=>{
+    if(needsFull())return syncPhone()
+    if(final)chooseLines();else{g.next();resume()}
+  })
   on('menu',()=>{
     if(final){home();return}
     screen='intermission-exit'
@@ -324,6 +382,7 @@ function tick(now){
   const elapsed=Math.max(0,(now-prev)/1000)
   prev=Math.max(prev,now)
   // Si l'appareil se réveille, éviter de jouer un long passage sans le joueur.
+  if(!paused&&needsFull())syncPhone()
   if(!paused&&elapsed>2)showPause()
   if(!paused){
     tipTimer-=elapsed
@@ -334,6 +393,7 @@ function tick(now){
   raf=requestAnimationFrame(tick)
 }
 function start(lineup){
+  if(needsFull())return syncPhone()
   cancelAnimationFrame(raf)
   sound.start();sound.play('tap')
   clean();closePanel();display('match',true);display('home',false)
@@ -365,6 +425,7 @@ function poll(){
   return {x:v.x,y:v.y,boost:turbo||keys.has('ShiftLeft')||keys.has('ShiftRight')}
 }
 document.addEventListener('keydown',e=>{
+  if(needsFull())return
   const code=e.code
   if(code==='Escape'){
     if($('fullHelp')&&!$('fullHelp').hidden){hideFullHelp();return}
@@ -441,7 +502,10 @@ document.addEventListener('pointerdown',e=>{
   if($('fullHelp')&&!$('fullHelp').hidden&&!$('fullHelp').contains(e.target))hideFullHelp()
   if(e.pointerType==='touch'&&!showTouch){document.body.classList.add('touch');showTouch=true}
 },{passive:true})
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&game&&!paused)showPause()})
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&game&&!paused)showPause()
+  if(!document.hidden)syncPhone()
+})
 window.addEventListener('blur',()=>{if(game&&!paused)showPause()})
 function listenMedia(query,fn){
   if(query.addEventListener)query.addEventListener('change',fn)
@@ -452,13 +516,14 @@ function turn(enabled){
   if(!enabled)hideFullHelp()
   sideways=enabled&&vertical.matches
   document.documentElement.classList.toggle('sideways',sideways)
-  if($('upright'))display('upright',sideways)
+  if($('upright'))display('upright',sideways&&!phone)
   anchor=null;sensorValue=null
   clean()
   updateTouch()
 }
 listenMedia(vertical,()=>{
-  turn(false)
+  if(phone)syncPhone()
+  else turn(false)
   if(vertical.matches&&game&&!paused)showPause()
 })
 listenMedia(small,updateTouch)
@@ -481,6 +546,15 @@ async function copyLink(button,field){
 selectGroup(all('[data-side]'),'team','side')
 selectGroup(all('[data-level]'),'difficulty','level')
 setupIcons()
+if(phone){
+  document.body.classList.add('touch')
+  updateTouch()
+  on('enterPhone',enterPhone)
+  on('phoneCopy',()=>copyLink('phoneCopy',$('phoneLink')))
+  listenMedia(appMode,()=>syncPhone())
+  window.addEventListener('pageshow',()=>syncPhone())
+  syncPhone()
+}
 // Une page précédente peut encore être présente dans le cache HTTP.
 if($('sideways')){
   on('sideways',()=>turn(true))
@@ -490,7 +564,7 @@ if($('sideways')){
     on('dismissFull',hideFullHelp)
     on('copyFull',()=>{clearTimeout(helpTimer);copyLink('copyFull',$('fullLink'))})
   }
-  display('sideways',true);display('copy',true);display('loadHelp',false)
+  display('sideways',!phone);display('copy',true);display('loadHelp',false)
 }
 document.documentElement.setAttribute('data-ready','')
 Promise.all([logo.decode?.(),document.fonts?.ready]).then(()=>{if(view){view.redraw();view.w=0}}).catch(()=>{})
