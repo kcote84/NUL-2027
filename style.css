@@ -205,6 +205,11 @@ html:has(#phoneStart:not([hidden])),body:has(#phoneStart:not([hidden])){touch-ac
 #phoneStart .primary svg{width:1em;height:1em}
 #phoneStart .minor{flex:none;min-height:44px;width:100%;text-transform:none;color:var(--blue);font:inherit}
 #phoneLink{width:100%}
+#phoneLinks{display:flex;gap:8px;width:100%}
+#phoneStart #phoneLinks .minor{display:flex;flex:1;align-items:center;justify-content:center;line-height:1.1;border-radius:5px;text-decoration:none;font-size:clamp(13px,3.5vmin,17px);padding:4px}
+#phoneStart:has(#phoneHelp:not([hidden])):has(#phoneLinks:not([hidden]) #openChrome:not([hidden])) #enterPhone{background:#0a1d31e8;color:#d6e4f4;border:1px solid var(--border);box-shadow:none;font:inherit;text-transform:none;min-height:40px}
+#phoneStart #phoneHelp:not([hidden])~#phoneLinks #openChrome{background:var(--blue);color:#041324}
+#rotateSteps{line-height:1.45}
 .gameVersion{font-size:12px;letter-spacing:.08em;color:#9dbad6}
 #phoneHelp{width:100%;text-align:left}
 #phoneHelp h2{color:var(--blue);font:var(--display);font-size:clamp(21px,6.4vmin,30px);line-height:1.08;margin-bottom:.6em}

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fullscreenControls,phonePlatform,requiresFullscreen,fitsPhoneScreen,phoneDisplay} from '../src/fullscreen.js'
+import {fullscreenControls,phonePlatform,requiresFullscreen,fitsPhoneScreen,phoneDisplay,visibleArea} from '../src/fullscreen.js'
 
 function fixture(){
   const doc=new EventTarget()
@@ -86,6 +86,7 @@ test('Le mode téléphone ne dépend ni de la rotation ni de la taille de la fen
     assert.equal(phonePlatform({userAgent:'Windows NT 10.0'},screen,false),null)
   }
   assert.equal(phonePlatform({maxTouchPoints:10},{width:1920,height:1080},true),null)
+  assert.equal(phonePlatform({maxTouchPoints:5},{width:1080,height:2400},true,{innerWidth:412,innerHeight:784}),'android')
   assert.equal(phonePlatform({userAgent:'iPad Mobile Safari'},{width:820,height:1180},true),null)
 })
 
@@ -101,17 +102,36 @@ test('Un signal de plein écran avec une barre de navigation ne suffit pas à la
   assert.ok(f.active())
   assert.equal(state(),'cropped')
   win.innerHeight=1280
-  assert.equal(state(),'ready')
+  assert.equal(state(),'rotate')
   win.visualViewport={width:576,height:1096,scale:1}
   assert.equal(state(),'cropped')
   win.visualViewport.height=1280
-  assert.equal(state(),'ready')
+  assert.equal(state(),'rotate')
   f.doc.fullscreenElement=null
   assert.equal(state(),'window')
   mode.matches=true
-  assert.equal(state(),'ready')
+  assert.equal(state(),'rotate')
   win.visualViewport.height=1096
   assert.equal(state(),'cropped')
+})
+
+test('Android en onglet intégré avec une fausse taille d’écran et sans agrandissement',()=>{
+  const win={screen:{width:576,height:1096},innerWidth:576,innerHeight:1096,navigator:{}}
+  const before=visibleArea(win)
+  const f={active:()=>true}
+  const state=()=>phoneDisplay('android',f,{matches:true},win,before)
+  assert.equal(state(),'rotate')
+  win.innerWidth=1096
+  win.innerHeight=576
+  assert.equal(state(),'cropped')
+  win.innerWidth=1280
+  win.screen={width:1280,height:576}
+  assert.equal(state(),'ready')
+  win.visualViewport={width:1096,height:576,scale:1}
+  assert.equal(state(),'cropped')
+  win.visualViewport=null
+  assert.equal(phoneDisplay('android',{active:()=>false},{matches:true},win),'ready')
+  assert.equal(phoneDisplay('ios',{active:()=>false},{matches:true},{...win,innerWidth:576,innerHeight:1280}),'ready')
 })
 
 test('Contrôle des deux axes en paysage, des pixels CSS et des espaces réservés au système',()=>{

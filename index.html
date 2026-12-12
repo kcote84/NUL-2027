@@ -13,7 +13,7 @@
   <link rel="icon" href="assets/embleme.png">
   <link rel="apple-touch-icon" href="assets/icone.png">
   <link rel="manifest" href="app.webmanifest?v=8">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
   <img id="logo" src="assets/embleme.png" alt="Chargement de NUL 2027">
@@ -27,12 +27,13 @@
     <section class="phoneActions">
       <div id="phonePrompt">
         <span data-icon="rotate"></span>
-        <p>Tiens ton téléphone à l’horizontale, le haut vers la gauche.</p>
+        <p>Active la rotation automatique et tiens ton téléphone à l’horizontale.</p>
       </div>
       <p id="phoneClock" hidden></p>
       <div id="phoneHelp" hidden>
         <h2 id="phoneNotice" role="status"></h2>
         <p id="phoneStay" hidden></p>
+        <p id="rotateSteps" hidden>Active la rotation automatique du téléphone et tourne-le à l’horizontale. Le jeu attend que la fenêtre soit en paysage.</p>
         <ol id="iosSteps" hidden>
           <li>Ouvre ce lien dans <b>Safari</b>.</li>
           <li>Touche <b>Partager</b> puis <b>Sur l’écran d’accueil</b>.</li>
@@ -45,9 +46,12 @@
         </ol>
       </div>
       <button class="primary" id="enterPhone"><span data-icon="expand"></span><span id="phoneAction">Jouer en plein écran</span></button>
-      <button class="minor" id="phoneCopy" hidden>Copier le lien</button>
+      <div id="phoneLinks" hidden>
+        <a id="openChrome" class="minor" href="intent://kcote84.github.io/NUL-2027/relancer.html#Intent;scheme=https;package=com.android.chrome;end" hidden>Ouvrir dans Chrome</a>
+        <button class="minor" id="phoneCopy" hidden>Copier le lien</button>
+      </div>
       <input id="phoneLink" aria-label="Lien du jeu" readonly hidden>
-      <small class="gameVersion">Version 9</small>
+      <small class="gameVersion">Version 10</small>
     </section>
   </main>
   <div id="gameShell">
@@ -151,6 +155,6 @@
       }
     },10000)
   </script>
-  <script type="module" src="src/main.js?v=9"></script>
+  <script type="module" src="src/main.js?v=10"></script>
 </body>
 </html>

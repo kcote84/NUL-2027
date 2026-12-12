@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr-CA">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#051527">
+<meta name="robots" content="noindex">
+<title>NUL 2027 · Vérifier la version</title>
+<style>
+  @font-face{font-family:Display;src:url(assets/display.woff2);font-weight:900;font-style:italic}
+  *{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:linear-gradient(#041324ac,#041324f5),url(assets/duel.webp) 70% center/cover;color:white;font:600 16px/1.45 system-ui;text-align:center}
+  main{width:min(100%,420px);padding:24px}img{width:min(18vmin,90px)}h1{font:italic 900 54px/1 Display,sans-serif;margin:.28em 0}b{color:#42ddff}
+  button{font:inherit;min-height:48px;padding:0 28px;background:#42ddff;color:#041324;border:0;border-radius:5px}p{margin:1.4em 0}
+</style>
+<main>
+  <img alt="NUL" src="assets/embleme.png">
+  <h1>NUL <b>2027</b></h1>
+  <p role="status" id="status">Vérification de la version du jeu…</p>
+  <button hidden id="retry">Réessayer</button>
+  <noscript>Ouvre le lien dans un navigateur avec JavaScript activé.</noscript>
+</main>
+<script>
+  // Cette adresse ne fait pas partie des fichiers interceptés par les anciennes versions.
+  const statusLine=document.getElementById('status'),retry=document.getElementById('retry')
+  const state=(worker,states)=>new Promise((resolve,reject)=>{
+    const check=()=>{
+      if(!states.includes(worker.state)&&worker.state!=='redundant')return
+      worker.removeEventListener('statechange',check)
+      if(worker.state==='redundant')reject()
+      else resolve()
+    }
+    worker.addEventListener('statechange',check)
+    check()
+  })
+  async function latest(){
+    if(!navigator.serviceWorker)return 'direct'
+    const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
+    if(!reg.installing)await reg.update()
+    const worker=reg.installing||reg.waiting||reg.active
+    await state(worker,['installed','activating','activated'])
+    const reply=await new Promise(resolve=>{
+      const channel=new MessageChannel()
+      channel.port1.onmessage=e=>{channel.port1.close();resolve(e.data)}
+      worker.postMessage('nul-check-release',[channel.port2])
+    })
+    if(reply==='busy')return 'busy'
+    if(!/^nul-2027-\d+$/.test(reply))throw Error()
+    await state(worker,['activated'])
+    return 'ready'
+  }
+  async function check(){
+    retry.hidden=true
+    statusLine.textContent='Vérification de la version du jeu…'
+    let timer
+    try{
+      const result=await Promise.race([latest(),new Promise((_,reject)=>{timer=setTimeout(reject,20000)})])
+      if(result!=='busy'){location.replace('./');return}
+      statusLine.textContent='Un autre onglet de NUL 2027 est ouvert. Termine ton match, ferme les autres onglets du jeu sur cet appareil, puis réessaie ici.'
+    }catch{
+      statusLine.textContent='Vérification impossible. Ouvre cette page dans Chrome ou Safari avec une connexion Internet.'
+    }finally{clearTimeout(timer)}
+    retry.hidden=false
+  }
+  retry.onclick=check
+  check()
+</script>
+</html>

@@ -42,7 +42,7 @@ test('Installation en attente sans prise de contrôle, puis nettoyage ciblé à 
       assert.ok(names.includes('./src/lineup.js'))
       for(const path of ['./src/game.js','./src/main.js','./src/fullscreen.js','./style.css','./app.webmanifest','./assets/icone-192.png','./assets/icone.png'])assert.ok(names.includes(path))
     }}},
-    async keys(){return ['autre-jeu','nul-2027-8',...installed]},
+    async keys(){return ['autre-jeu','nul-2027-9',...installed]},
     async delete(key){deleted.push(key)}
   }
   runInNewContext(src,{self:sw,caches,URL,Request:class{constructor(path){this.url=path}}})
@@ -53,10 +53,40 @@ test('Installation en attente sans prise de contrôle, puis nettoyage ciblé à 
     await done
   }
   await run('install')
-  assert.notEqual(installed[0],'nul-2027-8')
+  assert.notEqual(installed[0],'nul-2027-9')
   assert.deepEqual(deleted,[])
   await run('activate')
-  assert.deepEqual(deleted,['nul-2027-8'])
+  assert.deepEqual(deleted,['nul-2027-9'])
+})
+
+test('Le lien de dépannage attend la fermeture des autres onglets NUL sans recharger un match',async()=>{
+  const scope='https://example.org/NUL-2027/'
+  const clients=[{url:scope+'relancer.html?source=test',id:'check'},{url:scope+'?game',id:'ice'}]
+  let activated=0
+  const events={},messages=[]
+  const sw={
+    registration:{scope,waiting:{}},
+    addEventListener:(key,fn)=>{events[key]=fn},
+    clients:{matchAll:async()=>clients},
+    skipWaiting:async()=>{activated++}
+  }
+  const src=readFileSync(new URL('../sw.js',import.meta.url),'utf8')
+  assert.ok(!src.match(/const local=.*/)[0].includes('relancer.html'))
+  runInNewContext(src,{self:sw,URL})
+  async function check(source){
+    let done
+    events.message({source,data:'nul-check-release',ports:[{postMessage:v=>messages.push(v)}],waitUntil:p=>{done=p}})
+    await done
+  }
+  await check(clients[1])
+  assert.deepEqual(messages,[])
+  await check(clients[0])
+  assert.equal(activated,0)
+  assert.deepEqual(messages,['busy'])
+  clients[1]={id:'other',url:'https://example.org/autre/'}
+  await check(clients[0])
+  assert.equal(activated,1)
+  assert.match(messages[1],/^nul-2027-\d+$/)
 })
 
 test('Le manifeste demande le plein écran en paysage depuis la même adresse, avec les deux tailles d’icône',()=>{

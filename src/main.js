@@ -4,7 +4,7 @@ import { clockText, clamp } from './rules.js'
 import { View, portrait } from './render.js?v=6'
 import { icon, kit, Sound, padPoint } from './ui.js?v=5'
 import { editLines } from './lineup.js?v=7'
-import { fullscreenControls, phonePlatform, phoneDisplay } from './fullscreen.js?v=9'
+import { fullscreenControls, phonePlatform, phoneDisplay, visibleArea } from './fullscreen.js?v=10'
 
 const $=id=>document.getElementById(id)
 const all=s=>[...document.querySelectorAll(s)]
@@ -13,7 +13,7 @@ const control={x:0,y:0,boost:false},keys=new Set()
 const prefs={team:0,difficulty:1,minutes:2}
 const small=matchMedia('(pointer:coarse),(max-height:540px)')
 const vertical=matchMedia('(orientation:portrait)')
-const phone=$('phoneStart')&&phonePlatform(navigator,window.screen,matchMedia('(pointer:coarse)').matches)
+const phone=$('phoneStart')&&phonePlatform(navigator,window.screen,matchMedia('(pointer:coarse)').matches,window)
 const appMode=matchMedia(phone==='ios'?'(display-mode: fullscreen), (display-mode: standalone)':'(display-mode: fullscreen)')
 let game=null,screen='home',paused=false,showTouch=small.matches
 let view,sourceFocus=null,raf=0,prev=0
@@ -21,8 +21,10 @@ let tilt=false,anchor=null,sensorValue=null,tipTimer=0
 let joy=null,turbo=false,sideways=false
 let stopEditing=null
 let helpTimer=0,fitTimer=0,phoneView=''
+let beforeFull=0
 const fullscreen=fullscreenControls(document,window.screen.orientation,full=>{
   if(phone){
+    if(!full)beforeFull=0
     if(!full&&game&&!paused)showPause()
     syncPhone()
     return
@@ -30,7 +32,7 @@ const fullscreen=fullscreenControls(document,window.screen.orientation,full=>{
   hideFullHelp()
   bindFullscreen()
 },enter=>phone?syncPhone(true):showFullHelp(enter))
-const displayState=()=>phoneDisplay(phone,fullscreen,appMode,window)
+const displayState=()=>phoneDisplay(phone,fullscreen,appMode,window,beforeFull)
 const needsFull=()=>displayState()!=='ready'
 const tiltSupport=typeof window.DeviceOrientationEvent!=='undefined' && window.isSecureContext
 function on(id,fn){$(id).onclick=fn}
@@ -62,7 +64,6 @@ function bindFullscreen(){
     }
   })
 }
-// Sur téléphone, la rotation CSS n'est permise qu'une fois les barres masquées.
 // On garde les menus, les trios et le match en mémoire derrière cet écran.
 function syncPhone(refused=false){
   if(!phone)return
@@ -71,7 +72,7 @@ function syncPhone(refused=false){
   const blocked=mode!=='ready'
   const gate=$('phoneStart')
   if(blocked&&game&&!paused)showPause()
-  const rotate=!blocked&&vertical.matches
+  const rotate=phone==='ios'&&!blocked&&vertical.matches
   if(sideways!==rotate)turn(rotate)
   const wasBlocked=!gate.hidden
   display('gameShell',!blocked)
@@ -92,6 +93,7 @@ function syncPhone(refused=false){
     phoneView='checking'
     fitTimer=setTimeout(()=>syncPhone(true),1200)
     display('phoneHelp',false)
+    display('phoneLinks',false)
     display('phoneCopy',false)
     display('phoneLink',false)
     display('phoneClock',false)
@@ -100,31 +102,35 @@ function syncPhone(refused=false){
     set('phoneAction','Vérification…')
     return
   }
-  if(!cropped&&!refused&&(phoneView==='pending'||phoneView==='refused'))return
-  const leave=cropped&&fullscreen.active()
-  const next=cropped?(leave?'exit':'cropped'):refused?'refused':'entry'
+  if(mode==='window'&&!refused&&(phoneView==='pending'||phoneView==='refused'))return
+  const turnDevice=mode==='rotate'
+  const leave=(turnDevice||cropped)&&fullscreen.active()
+  const next=turnDevice?'rotate':cropped?(leave?'exit':'cropped'):refused?'refused':'entry'
   if(next===phoneView)return
   phoneView=next
   const supported=fullscreen.available()
-  const help=cropped||refused||!supported
+  const help=turnDevice||cropped||refused||!supported
   const inProgress=Boolean(game&&game.phase!=='final')
   display('phonePrompt',!help&&!inProgress)
   display('phoneClock',!help&&inProgress)
   display('phoneHelp',help)
-  display('phoneCopy',help&&!inProgress)
+  display('phoneLinks',!inProgress&&(phone==='android'||help))
+  display('openChrome',phone==='android')
+  display('phoneCopy',help||phone==='android')
   display('phoneLink',false)
-  display('enterPhone',supported||inProgress||leave)
+  display('enterPhone',leave||(!turnDevice&&(supported||inProgress)))
   $('enterPhone').disabled=false
   set('phoneCopy','Copier le lien')
   let label=inProgress?'Retour au plein écran':'Jouer en plein écran'
   if(help)label=leave?'Revenir au navigateur':'Réessayer en plein écran'
   set('phoneAction',label)
   if(help){
-    set('phoneNotice',inProgress?'Match en pause':cropped?'Écran incomplet':phone==='ios'?'Joue depuis l’écran d’accueil':'Plein écran bloqué ici')
+    set('phoneNotice',turnDevice?'Tourne ton téléphone':inProgress?'Match en pause':cropped?'Écran incomplet':phone==='ios'?'Joue depuis l’écran d’accueil':'Plein écran bloqué ici')
     set('phoneStay',cropped?'Les barres occupent encore une partie de l’écran. Garde cet onglet ouvert et repasse en plein écran.':'Le navigateur a refusé le plein écran. Garde cet onglet ouvert et réessaie pour retrouver ton match.')
-    display('phoneStay',inProgress)
+    display('phoneStay',inProgress&&!turnDevice)
+    display('rotateSteps',turnDevice)
     display('iosSteps',phone==='ios'&&!inProgress)
-    display('androidSteps',phone!=='ios'&&!inProgress)
+    display('androidSteps',phone!=='ios'&&!inProgress&&!turnDevice)
   }else if(inProgress)set('phoneClock','Match en pause · P'+game.period+' · '+clockText(game.left))
   gate.scrollTop=0
 }
@@ -135,6 +141,7 @@ function enterPhone(){
     return
   }
   phoneView='pending'
+  beforeFull=phone==='android'?visibleArea(window):0
   $('enterPhone').disabled=true
   set('phoneAction','Ouverture…')
   // Appel synchrone pendant le toucher. Seul le navigateur confirme l’entrée.
@@ -286,6 +293,7 @@ function showPause(){
   paused=true;clean();screen='pause'
   panel('compact',`<header><button class="round sound" aria-label="Son"></button><h3>Pause</h3><button class="round expand" aria-label="Plein écran"></button>${closeBtn}</header>${matchSummary()}
   <p>Période ${game.period} · ${clockText(game.left)} · ${game.box.strength(0)} contre ${game.box.strength(1)}</p>
+  <small class="gameVersion">${document.querySelector('#phoneStart .gameVersion')?.textContent||''}</small>
   <button class="primary" id="resume">Reprendre</button>
   <footer><button class="minor" id="seeTeams">Alignements</button><button class="minor" id="seeGuide">Commandes</button><button class="minor exit" id="quit">Quitter</button></footer>`)
   bindSound();on('back',resume);on('resume',resume)
@@ -549,7 +557,7 @@ function listenMedia(query,fn){
 function updateTouch(){showTouch=sideways||small.matches||document.body.classList.contains('touch')}
 function turn(enabled){
   if(!enabled)hideFullHelp()
-  sideways=enabled&&vertical.matches
+  sideways=enabled&&phone!=='android'&&vertical.matches
   document.documentElement.classList.toggle('sideways',sideways)
   if($('upright'))display('upright',sideways&&!phone)
   anchor=null;sensorValue=null

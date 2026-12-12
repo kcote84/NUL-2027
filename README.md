@@ -8,14 +8,16 @@ Les Blancs contre les Noirs, à Rivière-du-Loup. Un jeu de hockey de garage en 
 
 ## Commencer un match
 
-Sur téléphone, touche **Jouer en plein écran**. Le jeu demande de masquer les barres de navigation et vérifie que la fenêtre occupe l’écran. Si la rotation est verrouillée, tourne le haut du téléphone vers la gauche. Le jeu pivote tout seul. Sur ordinateur, le plein écran reste facultatif.
+Sur téléphone, active la rotation automatique et touche **Jouer en plein écran**. Le jeu demande de masquer les barres de navigation et vérifie que la fenêtre occupe l’écran. Sur Android, la fenêtre doit passer en paysage et s’agrandir après la demande. Sur ordinateur, le plein écran reste facultatif.
 
 Si le navigateur intégré à Messenger bloque le plein écran ou si le jeu indique **Écran incomplet**, utilise **Copier le lien** avant de commencer.
 
-- Sur **Android**, ouvre le lien dans Chrome. Tu peux aussi [installer le jeu depuis le menu de Chrome](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=fr) et le lancer depuis son icône.
+- Sur **Android**, choisis **Ouvrir dans Chrome** ou copie le lien dans Chrome. Tu peux aussi [installer le jeu depuis le menu de Chrome](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=fr) et le lancer depuis son icône.
 - Sur **iPhone**, si le plein écran est indisponible, ouvre le lien dans Safari. Touche **Partager** puis **Sur l’écran d’accueil**. Active **Ouvrir comme app web** si l’option apparaît et touche **Ajouter**. Lance le jeu depuis l’icône NUL 2027 pour jouer sans la barre de Safari. [Guide Apple](https://support.apple.com/fr-ca/guide/iphone/iphea86e5236/27/ios/27).
 
 Les indicateurs du système, comme la barre de gestes, dépendent du téléphone. Si tu sors du plein écran en cours de match, le jeu se met en pause. Garde le même onglet ouvert. Touche **Retour au plein écran** puis **Reprendre**. Une partie ne se transfère pas à un autre navigateur.
+
+Le numéro de version apparaît au démarrage sur téléphone et dans **Pause**. Si le navigateur garde une ancienne copie, termine ton match puis ouvre le [lien de dépannage](https://kcote84.github.io/NUL-2027/relancer.html). Il vérifie la mise à jour et revient à l’adresse habituelle. Si un autre onglet du jeu empêche la mise à jour, ferme-le une fois la partie terminée puis touche **Réessayer**.
 
 Choisis ton équipe et le niveau Recrue, Pro ou Étoile. Dans **Commandes**, règle la durée d’une période à 1, 2 ou 4 minutes de jeu actif. Le cadran affiche 20 minutes accélérées. Les arrêts de jeu suspendent le temps.
 

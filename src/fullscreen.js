@@ -1,12 +1,14 @@
 // Une petite fenêtre d'ordinateur ne suffit pas à identifier un téléphone.
-export function phonePlatform(nav,screen,coarse){
+export function phonePlatform(nav,screen,coarse,viewport=screen){
   const ua=nav.userAgent||''
   if(/iPhone|iPod/i.test(ua))return 'ios'
   if(/iPad/i.test(ua))return null
   const short=Math.min(screen.width,screen.height)
-  const compact=(coarse||nav.maxTouchPoints>0||/Android/i.test(ua))&&short>0&&short<=600
+  const narrow=Math.min(viewport.innerWidth,viewport.innerHeight)<=600
+  const compact=(coarse||nav.maxTouchPoints>0||/Android/i.test(ua))&&
+    ((short>0&&short<=600)||(narrow&&coarse))
   if(/Macintosh/i.test(ua)&&nav.maxTouchPoints>1&&compact)return 'ios'
-  if(nav.userAgentData?.mobile||/Mobile|Windows Phone/i.test(ua)||compact)return 'android'
+  if(nav.userAgentData?.mobile||/Mobile|Windows Phone|Android.*; wv\)/i.test(ua)||compact)return 'android'
   return null
 }
 
@@ -32,10 +34,25 @@ export function fitsPhoneScreen(phone,win){
   return longGap<=(phone==='ios'?64:32)&&shortGap<=32
 }
 
-export function phoneDisplay(phone,fullscreen,displayMode,win){
+export function visibleArea(win){
+  const view=win.visualViewport
+  const scale=view?.scale||1
+  return Math.min(win.innerWidth,view?view.width*scale:Infinity)*
+    Math.min(win.innerHeight,view?view.height*scale:Infinity)
+}
+
+export function phoneDisplay(phone,fullscreen,displayMode,win,before=0){
   if(!phone)return 'ready'
   if(requiresFullscreen(phone,fullscreen,displayMode,win.navigator))return 'window'
-  return fitsPhoneScreen(phone,win)?'ready':'cropped'
+  if(!fitsPhoneScreen(phone,win))return 'cropped'
+  if(phone==='android'){
+    // Une rotation CSS de la patinoire ne fait pas pivoter la barre du navigateur.
+    if(win.innerWidth<=win.innerHeight)return 'rotate'
+    // Certains onglets donnent à screen la taille de leur propre fenêtre.
+    // Après une demande explicite, il faut aussi avoir gagné de la place.
+    if(before>0&&visibleArea(win)<=before)return 'cropped'
+  }
+  return 'ready'
 }
 
 // Le document reste le même de l'accueil à la patinoire. Certains navigateurs
