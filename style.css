@@ -92,6 +92,7 @@ kbd{font:inherit;box-shadow:0 1px #c4d2ea70;border:1px solid var(--border);borde
 #bill.penalty h3{color:#ffc13e}
 #bill canvas{position:absolute;bottom:0;left:.2em;height:97%;width:auto}
 body:has(#modal:not([hidden])){touch-action:pan-y}
+body:has(#modal:not([hidden])) #home .expand{visibility:hidden}
 html:has(#modal:not([hidden])){touch-action:pan-y}
 #touch{display:none;pointer-events:none;position:absolute;inset:0}
 #touch>*{pointer-events:auto;touch-action:none;position:absolute}
@@ -146,6 +147,8 @@ html:has(#modal:not([hidden])){touch-action:pan-y}
 .pref+footer{margin-top:1.6vh}
 #card footer{display:flex;gap:1vw}
 #card.compact{width:min(87vw,78vh,660px);text-align:center}
+#card.compact header{gap:clamp(6px,1.4vmin,16px)}
+#card.compact header h3{margin-right:auto}
 .compact .shield{height:min(14vh,110px)}
 #card .scoreBig{font:var(--display);font-size:clamp(24px,5vh,52px);margin:2vh 0 1vh}
 .scoreBig span{color:var(--blue);padding:0 .18em}
@@ -160,10 +163,25 @@ html:has(#modal:not([hidden])){touch-action:pan-y}
 #rotate p,#loadHelp p{color:#dbeeff;max-width:23em;text-wrap:balance}
 #rotate span{font-size:min(8vh,11vw);color:var(--blue);margin:1vh 0}
 #rotate .primary{min-height:50px;font-size:23px;width:min(100%,320px)}
+#rotate .primary svg{height:.96em;width:.96em}
+#rotate #sideways{width:min(100%,320px);min-height:45px;font-size:17px;color:white}
 .browserHelp{margin:1.6vh 0 auto;display:flex;align-items:center;flex-direction:column;gap:8px;border-top:1px solid var(--border);padding-top:2.3vh;font-size:14px}
 #rotate .minor{flex:none;text-transform:none;font:inherit;font-size:15px;padding:11px 20px;color:var(--blue)}
 #loadHelp{display:flex;justify-content:center;z-index:6}
-#gameLink,#loadHelp input{width:min(80vw,325px);padding:10px 4px;text-align:center;font:14px Arial,sans-serif;color:white;background:#071a30;border:1px solid var(--border);user-select:text;-webkit-user-select:text}
+#gameLink,#loadHelp input,#fullLink{width:min(80vw,325px);padding:10px 4px;text-align:center;font:16px Arial,sans-serif;color:white;background:#071a30;border:1px solid var(--border);user-select:text;-webkit-user-select:text}
+#fullHelp{z-index:5;pointer-events:none}
+.fullMessage{position:absolute;right:var(--right);top:calc(var(--btn) + 6vmin);width:min(45%,390px);max-height:72%;overflow-y:auto;touch-action:pan-y;pointer-events:auto;background:#071b30f7;border:1px solid #44d9ff9c;border-radius:9px;padding:clamp(10px,2.5vmin,20px);box-shadow:0 5px 25px #0008;font-size:clamp(12px,3.4vmin,17px)}
+#dismissFull{float:right;margin-left:10px;width:32px;height:32px;font-size:14px}
+#copyFull{margin-top:.72em;padding:.55em 1em;min-height:34px;text-transform:none;font:inherit;color:var(--blue)}
+#fullLink{width:100%;margin-top:.5em}
+@media(orientation:portrait) and (max-height:680px){
+  #rotate{gap:1.35vh}
+  #rotate .shield{height:10vh}
+  #rotate h2{font-size:clamp(30px,6vh,40px)}
+  #rotate span{margin:0;font-size:5vh}
+  #rotate p{font-size:14px}
+  #rotate .browserHelp{padding-top:1.3vh;margin-top:.65vh}
+}
 @media (hover:hover){
   .options button:hover,.round:hover,.minor:hover,#lines:hover{background:#174868;border-color:var(--blue)}
   nav button:hover{color:var(--blue)}
@@ -223,7 +241,10 @@ html:has(#modal:not([hidden])){touch-action:pan-y}
   .location{margin:1.1vh 0 2vh}
   .brand{font-size:9px}
 }
-@media(orientation:portrait){#rotate{display:flex}}
+@media(orientation:portrait){
+  #rotate{display:flex}
+  html:not(.sideways) #home,html:not(.sideways) #match,html:not(.sideways) #modal{visibility:hidden}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #card.report{height:min(94vh,820px);width:min(94vw,150vh,1180px);display:flex;flex-direction:column;overflow:hidden;gap:1.85vh}
 #card.report header,#card.report .scoreBig{margin:0}
@@ -277,7 +298,7 @@ html:has(#modal:not([hidden])){touch-action:pan-y}
     --hud:clamp(42px,9.6vw,86px);--btn:clamp(34px,6vw,61px);--tap:clamp(55px,18vw,100px)
   }
   @supports(height:100dvh){html.sideways{--long:1dvh}}
-  .sideways #rotate,.sideways #keys,.sideways .expand{display:none}
+  .sideways #rotate,.sideways #keys{display:none}
   .sideways .page:not(#rotate):not(#loadHelp){
     inset:0 auto auto 100%;width:calc(100 * var(--long));height:100vw;
     transform:rotate(90deg);transform-origin:0 0

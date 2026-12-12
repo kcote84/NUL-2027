@@ -10,7 +10,9 @@ Les Blancs contre les Noirs, à Rivière-du-Loup. Un jeu de hockey de garage en 
 
 Tourne le téléphone à l’horizontale. Choisis ton équipe et le niveau Recrue, Pro ou Étoile. Dans **Commandes**, règle la durée d’une période à 1, 2 ou 4 minutes de jeu actif. Le cadran affiche 20 minutes accélérées. Les arrêts de jeu suspendent le temps.
 
-Si Messenger garde l’écran vertical, touche **Jouer de côté** et oriente le haut du téléphone vers la gauche. Les commandes suivent la rotation du jeu. Si l’écran pivote ensuite tout seul, le jeu reprend sa disposition normale. Le bouton **Copier le lien** permet aussi d’ouvrir le jeu dans Safari ou Chrome.
+Pour masquer les barres du navigateur, touche **Plein écran** au démarrage ou l’icône à quatre coins sur l’accueil, dans **Tes trios** ou dans **Pause**. Tu peux en sortir et reprendre ton match au même chrono.
+
+Si le navigateur refuse le plein écran, tu peux continuer à jouer dans l’espace disponible. Si Messenger garde l’écran vertical, touche **Jouer de côté** et oriente le haut du téléphone vers la gauche. Les commandes suivent la rotation du jeu. Si l’écran pivote ensuite tout seul, le jeu reprend sa disposition normale. Pour essayer un autre navigateur, touche **Copier le lien** et colle-le dans Safari ou Chrome. Une partie en cours reste dans son onglet d’origine.
 
 ### Composer tes trios
 

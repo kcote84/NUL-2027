@@ -10,7 +10,7 @@
   <link rel="icon" href="assets/embleme.png">
   <link rel="apple-touch-icon" href="assets/icone.png">
   <link rel="manifest" href="app.webmanifest">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
   <img id="logo" src="assets/embleme.png" hidden alt="">
@@ -83,14 +83,23 @@
     <h2>NUL <b>2027</b></h2>
     <span data-icon="rotate"></span>
     <strong>Tourne ton téléphone</strong>
-    <p>L’écran reste vertical ? Touche le bouton et tourne le haut du téléphone vers la gauche.</p>
-    <button class="primary" id="sideways" hidden>Jouer de côté</button>
+    <p>Tourne le haut du téléphone vers la gauche. Si la rotation est bloquée, choisis « Jouer de côté ».</p>
+    <button class="primary expand" id="startFull" hidden>Plein écran</button>
+    <button class="minor" id="sideways" hidden>Jouer de côté</button>
     <div class="browserHelp">
       <p>Si Messenger bloque le jeu, ouvre le lien dans Safari ou Chrome.</p>
       <button class="minor" id="copy" hidden>Copier le lien</button>
       <input id="gameLink" readonly aria-label="Lien du jeu" value="https://kcote84.github.io/NUL-2027/" hidden>
     </div>
   </div>
+  <aside id="fullHelp" class="page" hidden>
+    <div class="fullMessage">
+      <button id="dismissFull" class="round" aria-label="Fermer le conseil" data-icon="close"></button>
+      <p role="status" id="fullStatus"></p>
+      <button id="copyFull" class="minor">Copier le lien</button>
+      <input id="fullLink" readonly aria-label="Lien du jeu" hidden>
+    </div>
+  </aside>
   <aside id="loadHelp" class="page" role="alert" hidden>
     <strong>Le jeu n’a pas pu démarrer.</strong>
     <p>Si tu es dans Messenger, ouvre le lien dans Safari ou Chrome. Tu peux aussi le copier ci-dessous.</p>
@@ -104,6 +113,6 @@
       }
     },10000)
   </script>
-  <script type="module" src="src/main.js?v=6"></script>
+  <script type="module" src="src/main.js?v=7"></script>
 </body>
 </html>

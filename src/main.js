@@ -3,7 +3,8 @@ import { Game, neutral } from './game.js?v=6'
 import { clockText, clamp } from './rules.js'
 import { View, portrait } from './render.js?v=6'
 import { icon, kit, Sound, padPoint } from './ui.js?v=5'
-import { editLines } from './lineup.js?v=6'
+import { editLines } from './lineup.js?v=7'
+import { fullscreenControls } from './fullscreen.js?v=7'
 
 const $=id=>document.getElementById(id)
 const all=s=>[...document.querySelectorAll(s)]
@@ -17,6 +18,11 @@ let view,sourceFocus=null,raf=0,prev=0
 let tilt=false,anchor=null,sensorValue=null,tipTimer=0
 let joy=null,turbo=false,sideways=false
 let stopEditing=null
+let helpTimer=0
+const fullscreen=fullscreenControls(document,window.screen.orientation,()=>{
+  hideFullHelp()
+  bindFullscreen()
+},showFullHelp)
 const tiltSupport=typeof window.DeviceOrientationEvent!=='undefined' && window.isSecureContext
 function on(id,fn){$(id).onclick=fn}
 function display(id,visible){$(id).hidden=!visible}
@@ -28,20 +34,38 @@ function setupIcons(){
   all('.kit').forEach((el,i)=>el.innerHTML=kit(i===1,logo.src))
   all('.chev').forEach(el=>el.innerHTML=icon('next'))
   bindSound()
+  bindFullscreen()
+}
+function bindFullscreen(){
+  const full=fullscreen.active()
+  const label=full?'Quitter le plein écran':'Plein écran'
   all('.expand').forEach(el=>{
-    if(!document.fullscreenEnabled&&!document.documentElement.webkitRequestFullscreen){el.hidden=true;return}
-    if(el.classList.contains('round'))el.innerHTML=icon(document.fullscreenElement?'compress':'expand')
-    el.onclick=async()=>{
-      try{
-        if(document.fullscreenElement)await document.exitFullscreen()
-        else{
-          const el=document.documentElement
-          await (el.requestFullscreen?el.requestFullscreen():el.webkitRequestFullscreen())
-          if(window.screen.orientation?.lock)await window.screen.orientation.lock('landscape').catch(()=>{})
-        }
-      }catch{}
+    el.hidden=false
+    el.title=label
+    el.setAttribute('aria-label',label)
+    el.innerHTML=icon(full?'compress':'expand')+(el.classList.contains('round')?'':label)
+    el.onclick=()=>{
+      hideFullHelp()
+      // Demande directe pendant le geste, sans attendre la rotation ni le son.
+      fullscreen.toggle()
+      if(!full&&vertical.matches&&!sideways)turn(true)
     }
   })
+}
+function hideFullHelp(){
+  clearTimeout(helpTimer)
+  if($('fullHelp'))display('fullHelp',false)
+}
+function showFullHelp(enter){
+  if(!$('fullHelp')||screen==='match')return
+  hideFullHelp()
+  display('fullLink',false)
+  display('copyFull',enter)
+  set('copyFull','Copier le lien')
+  display('fullHelp',true)
+  const notice=game?'Plein écran indisponible ici. Ta partie reste dans cet onglet.':'Plein écran indisponible ici. Tu peux jouer ou ouvrir le lien dans Safari ou Chrome.'
+  set('fullStatus',enter?notice:'Utilise les commandes de ton navigateur pour quitter le plein écran.')
+  helpTimer=setTimeout(hideFullHelp,8000)
 }
 function bindSound(){
   all('.sound').forEach(el=>{
@@ -67,18 +91,25 @@ function clean(){
   all('#touch .down').forEach(e=>e.classList.remove('down'))
 }
 function panel(type,html){
+  hideFullHelp()
   stopEditing?.();stopEditing=null
   if($('modal').hidden)sourceFocus=document.activeElement
+  $('home').inert=true
+  $('match').inert=true
   $('card').className=type
   $('card').innerHTML=html
+  if($('card').querySelector('.expand'))bindFullscreen()
   display('modal',true)
   $('card').scrollTop=0
-  $('card').querySelector('button:not(:disabled)')?.focus({preventScroll:true})
+  $('card').querySelector('button:not(:disabled):not(.expand)')?.focus({preventScroll:true})
   return $('card')
 }
 function closePanel(){
+  hideFullHelp()
   stopEditing?.();stopEditing=null
   display('modal',false)
+  $('home').inert=false
+  $('match').inert=false
   if(sourceFocus?.isConnected)sourceFocus.focus({preventScroll:true})
   sourceFocus=null
 }
@@ -164,7 +195,7 @@ function matchSummary(){
 function showPause(){
   if(!game||['break','final'].includes(game.phase))return
   paused=true;clean();screen='pause'
-  panel('compact',`<header><button class="round sound" aria-label="Son"></button><h3>Pause</h3>${closeBtn}</header>${matchSummary()}
+  panel('compact',`<header><button class="round sound" aria-label="Son"></button><h3>Pause</h3><button class="round expand" aria-label="Plein écran"></button>${closeBtn}</header>${matchSummary()}
   <p>Période ${game.period} · ${clockText(game.left)} · ${game.box.strength(0)} contre ${game.box.strength(1)}</p>
   <button class="primary" id="resume">Reprendre</button>
   <footer><button class="minor" id="seeTeams">Alignements</button><button class="minor" id="seeGuide">Commandes</button><button class="minor exit" id="quit">Quitter</button></footer>`)
@@ -336,12 +367,13 @@ function poll(){
 document.addEventListener('keydown',e=>{
   const code=e.code
   if(code==='Escape'){
+    if($('fullHelp')&&!$('fullHelp').hidden){hideFullHelp();return}
     if(screen==='match')showPause()
     else back()
     return
   }
-  if(!$('modal').hidden&&code==='Tab'){
-    const buttons=all('#card button:not(:disabled)')
+  if(!$('modal').hidden&&code==='Tab'&&(sideways||!vertical.matches)){
+    const buttons=all('#card button:not(:disabled),#fullHelp:not([hidden]) button:not([hidden]),#fullHelp input:not([hidden])')
     const first=buttons[0],last=buttons[buttons.length-1]
     if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}
@@ -406,6 +438,7 @@ watch('padZone',e=>{
 })
 zone.addEventListener('pointermove',movePad)
 document.addEventListener('pointerdown',e=>{
+  if($('fullHelp')&&!$('fullHelp').hidden&&!$('fullHelp').contains(e.target))hideFullHelp()
   if(e.pointerType==='touch'&&!showTouch){document.body.classList.add('touch');showTouch=true}
 },{passive:true})
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&game&&!paused)showPause()})
@@ -416,6 +449,7 @@ function listenMedia(query,fn){
 }
 function updateTouch(){showTouch=sideways||small.matches||document.body.classList.contains('touch')}
 function turn(enabled){
+  if(!enabled)hideFullHelp()
   sideways=enabled&&vertical.matches
   document.documentElement.classList.toggle('sideways',sideways)
   if($('upright'))display('upright',sideways)
@@ -428,21 +462,20 @@ listenMedia(vertical,()=>{
   if(vertical.matches&&game&&!paused)showPause()
 })
 listenMedia(small,updateTouch)
-document.addEventListener('fullscreenchange',setupIcons)
 $('match').addEventListener('contextmenu',e=>e.preventDefault())
 on('play',chooseLines);on('lineups',()=>roster(prefs.team));on('guide',guide)
 on('pause',showPause);on('lines',()=>action('shift'))
-async function copyLink(){
-  const field=$('gameLink')
+async function copyLink(button,field){
+  field.value=$('gameLink').value
   try{
     await navigator.clipboard.writeText(field.value)
-    set('copy','Lien copié !')
+    set(button,'Lien copié !')
   }catch{
     field.hidden=false
     field.focus()
     field.select()
     field.setSelectionRange(0,field.value.length)
-    set('copy','Sélectionner le lien')
+    set(button,'Sélectionner le lien')
   }
 }
 selectGroup(all('[data-side]'),'team','side')
@@ -452,7 +485,11 @@ setupIcons()
 if($('sideways')){
   on('sideways',()=>turn(true))
   on('upright',()=>turn(false))
-  on('copy',copyLink)
+  on('copy',()=>copyLink('copy',$('gameLink')))
+  if($('fullHelp')){
+    on('dismissFull',hideFullHelp)
+    on('copyFull',()=>{clearTimeout(helpTimer);copyLink('copyFull',$('fullLink'))})
+  }
   display('sideways',true);display('copy',true);display('loadHelp',false)
 }
 document.documentElement.setAttribute('data-ready','')

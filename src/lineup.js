@@ -34,7 +34,7 @@ function group(defence){
 export function editLines({team,initial,logo,panel,closeBtn,back,start,turned,tap}){
   const card=panel('editor',`<header>
     <h3>Tes trios</h3><span class="club"><i class="disc team${team}"></i>${colors[team]}</span>
-    <p role="status" aria-live="polite">${hint}</p>${closeBtn}
+    <p role="status" aria-live="polite">${hint}</p><button class="round expand" aria-label="Plein écran"></button>${closeBtn}
   </header>
   <div class="board">${group(false)}${group(true)}</div>
   <footer>
