@@ -268,7 +268,7 @@ function refreshHud(){
     set('draw',msg)
   }
   set('lineText','A'+(g.att+1)+' · D'+(g.def+1))
-  set('primaryAction',g.onAttack||g.phase==='face'?'Tir':'Contact')
+  set('primaryAction',g.onAttack||g.userShotInFlight||g.phase==='face'?'Tir':'Contact')
   set('secondaryAction',g.onAttack||g.phase==='face'?'Passe':'Changer')
   $('sprint').classList.toggle('low',g.tired===true)
 }

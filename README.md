@@ -24,6 +24,8 @@ Tourne le téléphone à l’horizontale. Choisis ton équipe et le niveau Recru
 
 L’anneau turquoise indique le joueur que tu diriges. Le bouton A · D affiche le trio et le duo en jeu. Le porteur finit son jeu avant de rentrer au banc.
 
+Tu peux tapoter **Tir** ou **Espace** sans donner de mise en échec pendant le trajet de ton tir. Si tu récupères un retour, tu peux tirer immédiatement. Chaque tir protège son auteur des nouvelles punitions pendant deux secondes de jeu réel, quelle que soit la durée des périodes. La protection reste avec le tireur quand tu changes de joueur.
+
 ### Jouer par inclinaison
 
 Sur un appareil compatible, ouvre **Commandes**, tiens le téléphone dans ta position de jeu et choisis **Activer l’inclinaison**. Accorde l’accès au capteur si ton navigateur le demande. Touche la manette pour recentrer le pilotage. Les commandes tactiles restent utilisables si le capteur est indisponible.

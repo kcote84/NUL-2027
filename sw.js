@@ -1,4 +1,4 @@
-const version='nul-2027-3'
+const version='nul-2027-4'
 const local=['./','./index.html','./app.webmanifest','./style.css','./assets/body.woff2','./assets/display.woff2','./assets/duel.webp','./assets/embleme.png','./assets/icone.png','./src/teams.js','./src/rules.js','./src/score.js','./src/game.js','./src/render.js','./src/ui.js','./src/main.js']
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(
   local.map(path=>new Request(path,{cache:'reload'}))

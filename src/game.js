@@ -7,6 +7,7 @@ const {x:X,y:Y,r:R,net:G,mouth:M}=rink
 const length=(x,y)=>Math.hypot(x,y)
 const dist=(p,q)=>length(p.x-q.x,p.y-q.y)
 const approach=(v,t,m)=>v+clamp(t-v,-m,m)
+const shotGraceSeconds=2
 const levels=[
   {pace:.89,react:.60,strip:.46,save:.945,err:1.31},
   {pace:.95,react:.47,strip:.61,save:1,err:1.04},
@@ -45,6 +46,7 @@ export class Game {
     this.sk=[]
     this.keepers=[]
     this.total=0
+    this.protectedUntil=new Map()
     this.remainder=0
     this.benchTime=0
     this.ref={x:-40,y:-195,angle:0,step:0}
@@ -62,6 +64,8 @@ export class Game {
   dir(s){return ((this.period%2===1)!==Boolean(s))?1:-1}
   get human(){return this.sk.find(p=>p.id===this.selected)}
   get onAttack(){return this.puck.owner?.side===this.user}
+  get userShotInFlight(){return this.puck.flight?.kind==='shot'&&this.puck.last.side===this.user}
+  shotProtected(p){return (this.protectedUntil.get(p.id)??0)-this.total>1e-7}
   get inPlay(){return this.phase==='play'}
   get periodTeams(){return this.dir(0)>0?[0,1]:[1,0]}
   squad(s){return this.sk.filter(p=>p.side===s)}
@@ -224,6 +228,9 @@ export class Game {
     b.vx=Math.cos(angle)*speed;b.vy=Math.sin(angle)*speed
     b.last=p;b.flight={kind,to,from:p.id}
     p.angle=angle;p.swing=.25;p.lock=.26
+    // Temps réel de simulation, sans accélération du cadran. L'identifiant
+    // suit le tireur même si une rotation recrée les patineurs sur la glace.
+    if(kind==='shot')this.protectedUntil.set(p.id,this.total+shotGraceSeconds)
     if(to&&to.side===this.user){this.selected=to.id;this.controlLock=.85}
     this.send(kind)
   }
@@ -270,6 +277,8 @@ export class Game {
     }
     if(key==='press'){
       if(this.onAttack){this.charging=0;return}
+      // Le bouton Tir ne devient pas Contact pendant le trajet de notre tir.
+      if(this.userShotInFlight)return
       if(h.stun<=0&&h.skillWait<=0){
         h.skillWait=.86
         const target=this.puck.owner||this.puck
@@ -296,6 +305,13 @@ export class Game {
   }
   signal(who,reason,pair=null){
     if(!this.inPlay||this.pending||this.box.out(who.id))return
+    // En cas de rudesse simultanée, examiner chaque joueur séparément.
+    if(pair&&this.shotProtected(pair))pair=null
+    if(this.shotProtected(who)){
+      if(!pair)return
+      who=pair
+      pair=null
+    }
     // Une faute signalée peut être annulée par un but. Dans les deux cas,
     // elle ne repousse pas la prochaine faute possible du club adverse.
     this.foulWait[who.side]=45+this.rng()*1710
@@ -476,7 +492,7 @@ export class Game {
     }
   }
   stickFoul(defender,carrier){
-    if(this.pending||this.foulWait[defender.side]>0)return
+    if(this.pending||this.foulWait[defender.side]>0||this.shotProtected(defender))return
     const roll=this.rng()
     if(roll<.07)this.signal(defender,'Rudesse',carrier)
     else this.signal(defender,roll<.38?'Accrochage':roll<.69?'Faire trébucher':'Coup de bâton')
@@ -509,7 +525,7 @@ export class Game {
         other.vx=h.vx*.65;other.vy=h.vy*.65;other.stun=.57
         this.particles(other.x,other.y,16)
         if(carrying){this.freePuck();this.puck.vx=h.vx*.54;this.puck.vy=h.vy*.54}
-        if(!this.pending&&(late||boarding)){
+        if(!this.pending&&(late||boarding)&&!this.shotProtected(h)){
           // Les gestes risqués répétés augmentent le risque de punition.
           this.foulWait[h.side]-=1.5*this.rate
           if(this.foulWait[h.side]<=0){

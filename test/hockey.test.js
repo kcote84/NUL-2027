@@ -229,6 +229,7 @@ test('Mise au jeu, charge du tir, passe et poursuite de la rondelle',()=>{
   g.drop();const p=g.squad(1)[1];g.give(p)
   g.act('pass')
   assert.equal(g.puck.flight.kind,'pass')
+  assert.equal(g.shotProtected(p),false)
   const receiver=g.puck.flight.to
   assert.equal(g.selected,receiver.id)
   g.give(receiver);g.act('press')
@@ -237,6 +238,119 @@ test('Mise au jeu, charge du tir, passe et poursuite de la rondelle',()=>{
   g.act('release')
   assert.equal(g.puck.flight.kind,'shot')
   assert.ok(g.puck.vx<0)
+})
+test('Tapoter Tir toutes les 50 ms laisse la rondelle atteindre le filet sans mise en échec',()=>{
+  for(const team of [0,1]){
+    const events=[]
+    const g=fresh(1,{team,random:()=>.5,emit:e=>events.push(e)})
+    g.drop()
+    const shooter=g.squad(team)[1],defender=g.squad(1-team)[1],d=g.dir(team)
+    g.sk=[shooter,defender]
+    Object.assign(shooter,{x:245*d,y:0})
+    Object.assign(defender,{x:280*d,y:0})
+    g.goalie(1-team).down=5
+    g.give(shooter)
+    g.foulWait=[0,0]
+    for(let i=0;i<60&&g.inPlay;i++){
+      if(i%5===0){g.act('press');g.act('release')}
+      g.advance(.01)
+    }
+    assert.deepEqual(events,['face','drop','shot','goal'])
+    assert.equal(g.score[team],1)
+    assert.deepEqual(g.box.counts,[0,0])
+  }
+})
+test('Deux secondes après le départ du tir, indépendamment du cadran et des appuis répétés',()=>{
+  for(const minutes of [1,2,4]){
+    const g=fresh(5,{minutes})
+    g.drop()
+    const shooter=g.squad(0)[1]
+    g.give(shooter)
+    g.act('press')
+    g.advance(.14)
+    assert.equal(g.shotProtected(shooter),false)
+    g.act('release')
+    g.advance(.05)
+    g.act('press');g.act('release')
+    g.give(shooter)
+    for(const opponent of g.squad(1))opponent.stun=4
+    g.advance(1.94)
+    const wait=g.foulWait[0]
+    g.signal(shooter,'Obstruction')
+    assert.equal(g.foulWait[0],wait)
+    assert.deepEqual(g.box.counts,[0,0])
+    assert.equal(g.pending,null)
+    g.advance(.01)
+    g.signal(shooter,'Obstruction')
+    assert.equal(g.box.out(shooter.id),true)
+  }
+})
+test('La protection reste au tireur après changement de joueur et renouvellement des patineurs',()=>{
+  const g=fresh()
+  g.drop()
+  const shooter=g.squad(0)[1]
+  g.give(shooter);g.shoot()
+  g.act('pass')
+  g.refresh()
+  const current=g.sk.find(p=>p.id===shooter.id)
+  assert.notEqual(current,shooter)
+  assert.notEqual(g.human.id,shooter.id)
+  g.signal(current,'Obstruction')
+  assert.equal(g.pending,null)
+  g.signal(g.human,'Obstruction')
+  g.assess()
+  assert.equal(g.box.out(g.human.id),true)
+  assert.equal(g.box.out(current.id),false)
+})
+test('Un retour peut être tiré immédiatement et seul un autre tir renouvelle le délai',()=>{
+  const g=fresh()
+  g.drop()
+  const shooter=g.squad(0)[1]
+  g.give(shooter);g.shoot()
+  g.give(shooter)
+  for(const other of g.squad(1))other.stun=5
+  g.advance(.4)
+  g.act('press');g.act('release')
+  assert.equal(g.puck.flight.kind,'shot')
+  g.give(shooter)
+  g.advance(1.6)
+  assert.ok(g.shotProtected(shooter))
+  g.advance(.4)
+  assert.ok(!g.shotProtected(shooter))
+})
+test('En cas de rudesse, le joueur opposé au tireur reste punissable',()=>{
+  for(const reverse of [true,false]){
+    const g=fresh()
+    g.drop()
+    const shooter=g.squad(1)[2],other=g.squad(0)[1]
+    g.give(shooter);g.shoot(.4,true)
+    g.signal(reverse?other:shooter,'Rudesse',reverse?shooter:other)
+    g.assess()
+    assert.deepEqual(g.box.counts,[1,0])
+    assert.equal(g.box.out(other.id),true)
+    assert.equal(g.box.out(shooter.id),false)
+  }
+})
+test('Après une récupération adverse, Contact fonctionne sans provoquer de faute du tireur',()=>{
+  const g=fresh()
+  g.drop()
+  const shooter=g.squad(0)[1],other=g.squad(1)[1]
+  g.sk=[shooter,other]
+  g.give(shooter);g.shoot()
+  g.give(other)
+  Object.assign(shooter,{x:0,y:197})
+  Object.assign(other,{x:0,y:230})
+  g.foulWait=[0,0]
+  g.rng=()=>0
+  g.stickFoul(shooter,other)
+  assert.ok(g.inPlay)
+  g.act('press')
+  assert.ok(shooter.hit>0)
+  g.contacts()
+  assert.ok(other.stun>0)
+  assert.deepEqual(g.foulWait,[0,0])
+  assert.deepEqual(g.box.counts,[0,0])
+  assert.equal(g.pending,null)
 })
 test('Rebond de bande et but uniquement au franchissement du filet',()=>{
   const obj={x:580,y:0,vx:650,vy:0}
