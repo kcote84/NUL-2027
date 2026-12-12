@@ -4,7 +4,7 @@ export function phonePlatform(nav,screen,coarse){
   if(/iPhone|iPod/i.test(ua))return 'ios'
   if(/iPad/i.test(ua))return null
   const short=Math.min(screen.width,screen.height)
-  const compact=coarse&&short>0&&short<=600
+  const compact=(coarse||nav.maxTouchPoints>0||/Android/i.test(ua))&&short>0&&short<=600
   if(/Macintosh/i.test(ua)&&nav.maxTouchPoints>1&&compact)return 'ios'
   if(nav.userAgentData?.mobile||/Mobile|Windows Phone/i.test(ua)||compact)return 'android'
   return null
@@ -14,6 +14,28 @@ export function phonePlatform(nav,screen,coarse){
 // sans exposer de fullscreenElement, en particulier sur iPhone.
 export function requiresFullscreen(phone,fullscreen,displayMode,nav){
   return Boolean(phone)&&!fullscreen.active()&&!displayMode.matches&&!(phone==='ios'&&nav.standalone===true)
+}
+
+// Le navigateur intégré peut confirmer le plein écran tout en gardant sa barre.
+// Comparer les deux axes en pixels CSS, avant la rotation éventuelle de la glace.
+export function fitsPhoneScreen(phone,win){
+  const {width,height}=win.screen
+  const view=win.visualViewport
+  const scale=view?.scale||1
+  const w=Math.min(win.innerWidth,view?view.width*scale:Infinity)
+  const h=Math.min(win.innerHeight,view?view.height*scale:Infinity)
+  if(!(width>0&&height>0&&w>0&&h>0))return false
+  // Une encoche ou la zone système d’une app iOS peuvent réduire la surface.
+  // Les côtés sont parfois intervertis pendant le verrouillage en paysage.
+  const longGap=Math.max(width,height)-Math.max(w,h)
+  const shortGap=Math.min(width,height)-Math.min(w,h)
+  return longGap<=(phone==='ios'?64:32)&&shortGap<=32
+}
+
+export function phoneDisplay(phone,fullscreen,displayMode,win){
+  if(!phone)return 'ready'
+  if(requiresFullscreen(phone,fullscreen,displayMode,win.navigator))return 'window'
+  return fitsPhoneScreen(phone,win)?'ready':'cropped'
 }
 
 // Le document reste le même de l'accueil à la patinoire. Certains navigateurs

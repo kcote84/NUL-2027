@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fullscreenControls,phonePlatform,requiresFullscreen} from '../src/fullscreen.js'
+import {fullscreenControls,phonePlatform,requiresFullscreen,fitsPhoneScreen,phoneDisplay} from '../src/fullscreen.js'
 
 function fixture(){
   const doc=new EventTarget()
@@ -79,12 +79,60 @@ test('Le mode téléphone ne dépend ni de la rotation ni de la taille de la fen
   for(const screen of [{width:390,height:844},{width:844,height:390}]){
     assert.equal(phonePlatform({userAgent:'iPhone Mobile Safari'},screen,true),'ios')
     assert.equal(phonePlatform({userAgent:'Android Mobile FB_IAB'},screen,false),'android')
+    assert.equal(phonePlatform({userAgent:'Android'},screen,false),'android')
+    assert.equal(phonePlatform({userAgent:'Linux',maxTouchPoints:5},screen,false),'android')
     assert.equal(phonePlatform({userAgentData:{mobile:true}},screen,false),'android')
     assert.equal(phonePlatform({},screen,true),'android')
     assert.equal(phonePlatform({userAgent:'Windows NT 10.0'},screen,false),null)
   }
   assert.equal(phonePlatform({maxTouchPoints:10},{width:1920,height:1080},true),null)
   assert.equal(phonePlatform({userAgent:'iPad Mobile Safari'},{width:820,height:1180},true),null)
+})
+
+test('Un signal de plein écran avec une barre de navigation ne suffit pas à lancer la partie',()=>{
+  const f=fixture()
+  const win={screen:{width:576,height:1280},innerWidth:576,innerHeight:1096,navigator:{}}
+  const mode={matches:false}
+  const state=()=>phoneDisplay('android',f,mode,win)
+  assert.equal(state(),'window')
+  assert.equal(phoneDisplay(null,f,mode,win),'ready')
+  f.root.requestFullscreen=()=>{f.doc.fullscreenElement=f.root}
+  f.enter()
+  assert.ok(f.active())
+  assert.equal(state(),'cropped')
+  win.innerHeight=1280
+  assert.equal(state(),'ready')
+  win.visualViewport={width:576,height:1096,scale:1}
+  assert.equal(state(),'cropped')
+  win.visualViewport.height=1280
+  assert.equal(state(),'ready')
+  f.doc.fullscreenElement=null
+  assert.equal(state(),'window')
+  mode.matches=true
+  assert.equal(state(),'ready')
+  win.visualViewport.height=1096
+  assert.equal(state(),'cropped')
+})
+
+test('Contrôle des deux axes en paysage, des pixels CSS et des espaces réservés au système',()=>{
+  const win={screen:{width:412,height:915},innerWidth:915,innerHeight:412}
+  const fits=()=>fitsPhoneScreen('android',win)
+  assert.ok(fits())
+  win.innerHeight=364
+  assert.ok(!fits())
+  win.innerHeight=412
+  win.innerWidth=856
+  assert.ok(!fits())
+  win.innerWidth=891
+  assert.ok(fits())
+  win.visualViewport={width:445.5,height:206,scale:2}
+  assert.ok(fits())
+  win.visualViewport.height=0
+  assert.ok(!fits())
+  const iphone={screen:{width:393,height:852},innerWidth:393,innerHeight:793}
+  assert.ok(fitsPhoneScreen('ios',iphone))
+  iphone.innerHeight=716
+  assert.ok(!fitsPhoneScreen('ios',iphone))
 })
 
 test('Le match attend la confirmation et se rebloque à la sortie, y compris après un double toucher',()=>{

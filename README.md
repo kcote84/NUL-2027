@@ -8,9 +8,9 @@ Les Blancs contre les Noirs, à Rivière-du-Loup. Un jeu de hockey de garage en 
 
 ## Commencer un match
 
-Sur téléphone, touche **Jouer en plein écran**. Le jeu attend que le navigateur confirme le plein écran et demande de masquer les barres de navigation. Si la rotation est verrouillée, tourne le haut du téléphone vers la gauche. Le jeu pivote tout seul. Sur ordinateur, le plein écran reste facultatif.
+Sur téléphone, touche **Jouer en plein écran**. Le jeu demande de masquer les barres de navigation et vérifie que la fenêtre occupe l’écran. Si la rotation est verrouillée, tourne le haut du téléphone vers la gauche. Le jeu pivote tout seul. Sur ordinateur, le plein écran reste facultatif.
 
-Si le navigateur intégré à Messenger bloque le plein écran, utilise **Copier le lien** avant de commencer.
+Si le navigateur intégré à Messenger bloque le plein écran ou si le jeu indique **Écran incomplet**, utilise **Copier le lien** avant de commencer.
 
 - Sur **Android**, ouvre le lien dans Chrome. Tu peux aussi [installer le jeu depuis le menu de Chrome](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=fr) et le lancer depuis son icône.
 - Sur **iPhone**, si le plein écran est indisponible, ouvre le lien dans Safari. Touche **Partager** puis **Sur l’écran d’accueil**. Active **Ouvrir comme app web** si l’option apparaît et touche **Ajouter**. Lance le jeu depuis l’icône NUL 2027 pour jouer sans la barre de Safari. [Guide Apple](https://support.apple.com/fr-ca/guide/iphone/iphea86e5236/27/ios/27).

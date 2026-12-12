@@ -4,7 +4,7 @@ import { clockText, clamp } from './rules.js'
 import { View, portrait } from './render.js?v=6'
 import { icon, kit, Sound, padPoint } from './ui.js?v=5'
 import { editLines } from './lineup.js?v=7'
-import { fullscreenControls, phonePlatform, requiresFullscreen } from './fullscreen.js?v=8'
+import { fullscreenControls, phonePlatform, phoneDisplay } from './fullscreen.js?v=9'
 
 const $=id=>document.getElementById(id)
 const all=s=>[...document.querySelectorAll(s)]
@@ -20,7 +20,7 @@ let view,sourceFocus=null,raf=0,prev=0
 let tilt=false,anchor=null,sensorValue=null,tipTimer=0
 let joy=null,turbo=false,sideways=false
 let stopEditing=null
-let helpTimer=0
+let helpTimer=0,fitTimer=0,phoneView=''
 const fullscreen=fullscreenControls(document,window.screen.orientation,full=>{
   if(phone){
     if(!full&&game&&!paused)showPause()
@@ -30,7 +30,8 @@ const fullscreen=fullscreenControls(document,window.screen.orientation,full=>{
   hideFullHelp()
   bindFullscreen()
 },enter=>phone?syncPhone(true):showFullHelp(enter))
-const needsFull=()=>requiresFullscreen(phone,fullscreen,appMode,navigator)
+const displayState=()=>phoneDisplay(phone,fullscreen,appMode,window)
+const needsFull=()=>displayState()!=='ready'
 const tiltSupport=typeof window.DeviceOrientationEvent!=='undefined' && window.isSecureContext
 function on(id,fn){$(id).onclick=fn}
 function display(id,visible){$(id).hidden=!visible}
@@ -65,7 +66,9 @@ function bindFullscreen(){
 // On garde les menus, les trios et le match en mémoire derrière cet écran.
 function syncPhone(refused=false){
   if(!phone)return
-  const blocked=needsFull()
+  const mode=displayState()
+  const cropped=mode==='cropped'
+  const blocked=mode!=='ready'
   const gate=$('phoneStart')
   if(blocked&&game&&!paused)showPause()
   const rotate=!blocked&&vertical.matches
@@ -73,25 +76,52 @@ function syncPhone(refused=false){
   const wasBlocked=!gate.hidden
   display('gameShell',!blocked)
   display('phoneStart',blocked)
+  if(!cropped||refused){
+    clearTimeout(fitTimer)
+    fitTimer=0
+  }
   if(!blocked){
+    phoneView=''
     if(wasBlocked&&screen==='pause')$('resume')?.focus({preventScroll:true})
     return
   }
-  if(wasBlocked&&!refused)return
+  // L’événement fullscreenchange peut précéder la fin de l’animation des barres.
+  // La glace reste inaccessible jusqu’à ce que la fenêtre ait la bonne taille.
+  if(cropped&&!refused&&phoneView!=='exit'&&phoneView!=='cropped'){
+    if(fitTimer)return
+    phoneView='checking'
+    fitTimer=setTimeout(()=>syncPhone(true),1200)
+    display('phoneHelp',false)
+    display('phoneCopy',false)
+    display('phoneLink',false)
+    display('phoneClock',false)
+    display('enterPhone',true)
+    $('enterPhone').disabled=true
+    set('phoneAction','Vérification…')
+    return
+  }
+  if(!cropped&&!refused&&(phoneView==='pending'||phoneView==='refused'))return
+  const leave=cropped&&fullscreen.active()
+  const next=cropped?(leave?'exit':'cropped'):refused?'refused':'entry'
+  if(next===phoneView)return
+  phoneView=next
   const supported=fullscreen.available()
-  const help=refused||!supported
+  const help=cropped||refused||!supported
   const inProgress=Boolean(game&&game.phase!=='final')
   display('phonePrompt',!help&&!inProgress)
   display('phoneClock',!help&&inProgress)
   display('phoneHelp',help)
   display('phoneCopy',help&&!inProgress)
   display('phoneLink',false)
-  display('enterPhone',supported||inProgress)
+  display('enterPhone',supported||inProgress||leave)
   $('enterPhone').disabled=false
   set('phoneCopy','Copier le lien')
-  set('phoneAction',refused?'Réessayer en plein écran':inProgress?'Retour au plein écran':'Jouer en plein écran')
+  let label=inProgress?'Retour au plein écran':'Jouer en plein écran'
+  if(help)label=leave?'Revenir au navigateur':'Réessayer en plein écran'
+  set('phoneAction',label)
   if(help){
-    set('phoneNotice',inProgress?'Match en pause':phone==='ios'?'Joue depuis l’écran d’accueil':'Plein écran bloqué ici')
+    set('phoneNotice',inProgress?'Match en pause':cropped?'Écran incomplet':phone==='ios'?'Joue depuis l’écran d’accueil':'Plein écran bloqué ici')
+    set('phoneStay',cropped?'Les barres occupent encore une partie de l’écran. Garde cet onglet ouvert et repasse en plein écran.':'Le navigateur a refusé le plein écran. Garde cet onglet ouvert et réessaie pour retrouver ton match.')
     display('phoneStay',inProgress)
     display('iosSteps',phone==='ios'&&!inProgress)
     display('androidSteps',phone!=='ios'&&!inProgress)
@@ -100,6 +130,11 @@ function syncPhone(refused=false){
 }
 function enterPhone(){
   if(!needsFull()){syncPhone();return}
+  if(fullscreen.active()){
+    fullscreen.toggle()
+    return
+  }
+  phoneView='pending'
   $('enterPhone').disabled=true
   set('phoneAction','Ouverture…')
   // Appel synchrone pendant le toucher. Seul le navigateur confirme l’entrée.
@@ -553,6 +588,8 @@ if(phone){
   on('phoneCopy',()=>copyLink('phoneCopy',$('phoneLink')))
   listenMedia(appMode,()=>syncPhone())
   window.addEventListener('pageshow',()=>syncPhone())
+  window.addEventListener('resize',()=>syncPhone())
+  window.visualViewport?.addEventListener('resize',()=>syncPhone())
   syncPhone()
 }
 // Une page précédente peut encore être présente dans le cache HTTP.

@@ -1,4 +1,4 @@
-const version='nul-2027-8'
+const version='nul-2027-9'
 const local=['./','./index.html','./app.webmanifest','./style.css','./assets/body.woff2','./assets/display.woff2','./assets/duel.webp','./assets/embleme.png','./assets/icone.png','./assets/icone-192.png','./src/teams.js','./src/rules.js','./src/score.js','./src/game.js','./src/render.js','./src/ui.js','./src/lineup.js','./src/fullscreen.js','./src/main.js']
 // Le navigateur attend la fermeture des pages de la version précédente.
 // Aucun changement de contrôleur ni rechargement forcé pendant un match.

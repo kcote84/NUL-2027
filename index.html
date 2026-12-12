@@ -13,7 +13,7 @@
   <link rel="icon" href="assets/embleme.png">
   <link rel="apple-touch-icon" href="assets/icone.png">
   <link rel="manifest" href="app.webmanifest?v=8">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
   <img id="logo" src="assets/embleme.png" alt="Chargement de NUL 2027">
@@ -32,7 +32,7 @@
       <p id="phoneClock" hidden></p>
       <div id="phoneHelp" hidden>
         <h2 id="phoneNotice" role="status"></h2>
-        <p id="phoneStay" hidden>Le navigateur a refusé le plein écran. Garde cet onglet ouvert et réessaie pour retrouver ton match.</p>
+        <p id="phoneStay" hidden></p>
         <ol id="iosSteps" hidden>
           <li>Ouvre ce lien dans <b>Safari</b>.</li>
           <li>Touche <b>Partager</b> puis <b>Sur l’écran d’accueil</b>.</li>
@@ -40,13 +40,14 @@
           <li>Lance <b>NUL 2027</b> depuis son icône.</li>
         </ol>
         <ol id="androidSteps" hidden>
-          <li>Ouvre ce lien dans <b>Chrome</b> et touche <b>Jouer en plein écran</b>.</li>
-          <li>Si le blocage persiste, installe le jeu depuis le menu <b>⋮</b> de Chrome et lance <b>NUL 2027</b> depuis son icône.</li>
+          <li>Dans le menu <b>⋮</b>, choisis <b>Ouvrir dans Chrome</b> si proposé. Sinon, copie le lien dans Chrome.</li>
+          <li>Touche <b>Jouer en plein écran</b>. Si la barre reste visible, installe le jeu depuis Chrome et lance-le par son icône.</li>
         </ol>
       </div>
       <button class="primary" id="enterPhone"><span data-icon="expand"></span><span id="phoneAction">Jouer en plein écran</span></button>
       <button class="minor" id="phoneCopy" hidden>Copier le lien</button>
       <input id="phoneLink" aria-label="Lien du jeu" readonly hidden>
+      <small class="gameVersion">Version 9</small>
     </section>
   </main>
   <div id="gameShell">
@@ -150,6 +151,6 @@
       }
     },10000)
   </script>
-  <script type="module" src="src/main.js?v=8"></script>
+  <script type="module" src="src/main.js?v=9"></script>
 </body>
 </html>

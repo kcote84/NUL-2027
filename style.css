@@ -205,6 +205,7 @@ html:has(#phoneStart:not([hidden])),body:has(#phoneStart:not([hidden])){touch-ac
 #phoneStart .primary svg{width:1em;height:1em}
 #phoneStart .minor{flex:none;min-height:44px;width:100%;text-transform:none;color:var(--blue);font:inherit}
 #phoneLink{width:100%}
+.gameVersion{font-size:12px;letter-spacing:.08em;color:#9dbad6}
 #phoneHelp{width:100%;text-align:left}
 #phoneHelp h2{color:var(--blue);font:var(--display);font-size:clamp(21px,6.4vmin,30px);line-height:1.08;margin-bottom:.6em}
 #phoneHelp ol{margin:0;padding:0;list-style:none;counter-reset:step}

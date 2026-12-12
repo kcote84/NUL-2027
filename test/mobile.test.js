@@ -42,7 +42,7 @@ test('Installation en attente sans prise de contrôle, puis nettoyage ciblé à 
       assert.ok(names.includes('./src/lineup.js'))
       for(const path of ['./src/game.js','./src/main.js','./src/fullscreen.js','./style.css','./app.webmanifest','./assets/icone-192.png','./assets/icone.png'])assert.ok(names.includes(path))
     }}},
-    async keys(){return ['autre-jeu','nul-2027-7',...installed]},
+    async keys(){return ['autre-jeu','nul-2027-8',...installed]},
     async delete(key){deleted.push(key)}
   }
   runInNewContext(src,{self:sw,caches,URL,Request:class{constructor(path){this.url=path}}})
@@ -53,10 +53,10 @@ test('Installation en attente sans prise de contrôle, puis nettoyage ciblé à 
     await done
   }
   await run('install')
-  assert.notEqual(installed[0],'nul-2027-7')
+  assert.notEqual(installed[0],'nul-2027-8')
   assert.deepEqual(deleted,[])
   await run('activate')
-  assert.deepEqual(deleted,['nul-2027-7'])
+  assert.deepEqual(deleted,['nul-2027-8'])
 })
 
 test('Le manifeste demande le plein écran en paysage depuis la même adresse, avec les deux tailles d’icône',()=>{
