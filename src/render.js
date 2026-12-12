@@ -1,5 +1,5 @@
 import { clamp } from './rules.js'
-import { rink } from './game.js'
+import { rink } from './game.js?v=6'
 
 const tau=Math.PI*2
 const ink='#07172d',cyan='#00c4ff'

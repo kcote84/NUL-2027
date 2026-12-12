@@ -12,6 +12,14 @@ Tourne le téléphone à l’horizontale. Choisis ton équipe et le niveau Recru
 
 Si Messenger garde l’écran vertical, touche **Jouer de côté** et oriente le haut du téléphone vers la gauche. Les commandes suivent la rotation du jeu. Si l’écran pivote ensuite tout seul, le jeu reprend sa disposition normale. Le bouton **Copier le lien** permet aussi d’ouvrir le jeu dans Safari ou Chrome.
 
+### Composer tes trios
+
+Après **Jouer**, les quatre trios et les trois duos de ton équipe s’affichent. Glisse un joueur sur un autre avec le doigt ou la souris pour échanger leurs postes. Tu peux aussi choisir les deux joueurs l’un après l’autre, avec deux touches, deux clics ou la touche Entrée au clavier. Tu peux déplacer un joueur de l’aile au centre, changer de ligne et même échanger un attaquant avec un défenseur. Le gardien garde son poste.
+
+**Annuler l’échange** défait le dernier déplacement. **Réinitialiser** rétablit toutes les lignes de départ. Quand tu es prêt, choisis **Commencer le match**. Tu peux revoir tes lignes dans **Pause → Alignements**. À la fin, **Rejouer** te propose de modifier tes derniers trios. Un retour au menu rétablit les trios de base.
+
+### Commandes sur la glace
+
 | Action | Téléphone | Clavier |
 | --- | --- | --- |
 | Mise au jeu | Passe au signal GO | X au signal GO |

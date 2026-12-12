@@ -8,7 +8,7 @@ const encode=file=>'data:'+types[file.split('.').pop()]+';base64,'+readFileSync(
 let css=read('style.css').replaceAll('url(assets/duel.webp)','var(--art)').replace(/url\((assets\/[^)]+)\)/g,(_,src)=>'url('+encode(src)+')')
 css=':root{--art:url('+encode('assets/duel.webp')+')}\n'+css
 let js=''
-for(const mod of ['teams','rules','score','game','render','ui','main']){
+for(const mod of ['teams','rules','score','game','render','ui','lineup','main']){
   const src=read('src/'+mod+'.js')
   const pub=Array.from(src.matchAll(/^export (?:function|class|const) (\w+)/gm),m=>m[1])
   const body=src.replace(/^import (.+?) from '\.\/(\w+)\.js(?:\?v=\d+)?'/gm,'const $1 = modules.$2').replace(/^export /gm,'')

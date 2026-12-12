@@ -27,8 +27,17 @@ export function confine(p,r,bounce=0){
 export function neutral(){return {x:0,y:0,boost:false}}
 
 export class Game {
-  constructor({team=0,difficulty=1,minutes=2,random=Math.random,emit=()=>{},demo=false}={}){
+  constructor({team=0,lineup,difficulty=1,minutes=2,random=Math.random,emit=()=>{},demo=false}={}){
     this.user=team
+    // L'ordre décrit les postes. Le slot d'origine identifie toujours le joueur au sommaire.
+    this.rosters=squads.slice()
+    if(lineup){
+      const club=squads[team]
+      if(lineup.length!==club.length||lineup[18]!==club[18]||!club.every(p=>lineup.includes(p))){
+        throw new Error('Alignement incomplet ou invalide')
+      }
+      this.rosters[team]=lineup.slice()
+    }
     this.level=levels[difficulty]
     this.difficulty=difficulty
     this.rng=random
@@ -93,7 +102,8 @@ export class Game {
     return a.map((p,i)=>{
       const back=i>=n
       const wing=back?(i===n?-1:1):n===3?i-1:n===2?i:0
-      const lane=back?wing*95:n===2&&wing===1?(ty>0?-101:101):wing*113
+      // La gauche et la droite sont celles du joueur face au but adverse.
+      const lane=back?d*wing*95:n===2&&wing===1?(ty>0?-101:101):d*wing*113
       const delta=back?220:wing===0?28:78
       const px=tx-d*delta
       const x=clamp(px,-G+18,G-18)
@@ -103,7 +113,7 @@ export class Game {
     })
   }
   units(x=0,y=0){
-    return [0,1].flatMap(s=>this.spawn(s,lineFor(squads[s],this.att,this.def,this.box),x,y))
+    return this.rosters.flatMap((roster,s)=>this.spawn(s,lineFor(roster,this.att,this.def,this.box),x,y))
   }
   refresh(change=false){
     const old=this.sk, current=this.human
@@ -160,7 +170,7 @@ export class Game {
     this.box.whistle()
     if(this.benchTime>this.shiftAfter*.55)this.shift(true)
     this.sk=this.units(x,y)
-    this.keepers=[0,1].map(side=>({...squads[side][18],x:-this.dir(side)*(G-20),y:0,vx:0,vy:0,down:0,stun:0,angle:this.dir(side)>0?0:Math.PI,phase:0}))
+    this.keepers=this.rosters.map((roster,side)=>({...roster[18],x:-this.dir(side)*(G-20),y:0,vx:0,vy:0,down:0,stun:0,angle:this.dir(side)>0?0:Math.PI,phase:0}))
     this.puck={x,y,vx:0,vy:0,owner:null,flight:null,age:0,last:null}
     this.selected=this.nearest(this.user,this.puck).id
     this.controlLock=0

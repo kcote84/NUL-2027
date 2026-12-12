@@ -37,8 +37,12 @@ test('Installation en attente sans prise de contrôle, puis nettoyage ciblé à 
     clients:{claim:()=>assert.fail('Reprise des pages ouvertes')}
   }
   const caches={
-    async open(key){installed.push(key);return {async addAll(files){assert.ok(files.length>5)}}},
-    async keys(){return ['autre-jeu','nul-2027-4',...installed]},
+    async open(key){installed.push(key);return {async addAll(files){
+      const names=files.map(f=>f.url)
+      assert.ok(names.includes('./src/lineup.js'))
+      for(const path of ['./src/game.js','./src/main.js','./style.css'])assert.ok(names.includes(path))
+    }}},
+    async keys(){return ['autre-jeu','nul-2027-5',...installed]},
     async delete(key){deleted.push(key)}
   }
   runInNewContext(src,{self:sw,caches,URL,Request:class{constructor(path){this.url=path}}})
@@ -49,8 +53,8 @@ test('Installation en attente sans prise de contrôle, puis nettoyage ciblé à 
     await done
   }
   await run('install')
-  assert.notEqual(installed[0],'nul-2027-4')
+  assert.notEqual(installed[0],'nul-2027-5')
   assert.deepEqual(deleted,[])
   await run('activate')
-  assert.deepEqual(deleted,['nul-2027-4'])
+  assert.deepEqual(deleted,['nul-2027-5'])
 })

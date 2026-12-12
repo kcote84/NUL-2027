@@ -1,8 +1,9 @@
 import { squads, colors } from './teams.js'
-import { Game, neutral } from './game.js'
+import { Game, neutral } from './game.js?v=6'
 import { clockText, clamp } from './rules.js'
-import { View, portrait } from './render.js?v=5'
+import { View, portrait } from './render.js?v=6'
 import { icon, kit, Sound, padPoint } from './ui.js?v=5'
+import { editLines } from './lineup.js?v=6'
 
 const $=id=>document.getElementById(id)
 const all=s=>[...document.querySelectorAll(s)]
@@ -15,6 +16,7 @@ let game=null,screen='home',paused=false,showTouch=small.matches
 let view,sourceFocus=null,raf=0,prev=0
 let tilt=false,anchor=null,sensorValue=null,tipTimer=0
 let joy=null,turbo=false,sideways=false
+let stopEditing=null
 const tiltSupport=typeof window.DeviceOrientationEvent!=='undefined' && window.isSecureContext
 function on(id,fn){$(id).onclick=fn}
 function display(id,visible){$(id).hidden=!visible}
@@ -65,28 +67,41 @@ function clean(){
   all('#touch .down').forEach(e=>e.classList.remove('down'))
 }
 function panel(type,html){
+  stopEditing?.();stopEditing=null
   if($('modal').hidden)sourceFocus=document.activeElement
   $('card').className=type
   $('card').innerHTML=html
   display('modal',true)
   $('card').scrollTop=0
   $('card').querySelector('button:not(:disabled)')?.focus({preventScroll:true})
+  return $('card')
 }
 function closePanel(){
+  stopEditing?.();stopEditing=null
   display('modal',false)
   if(sourceFocus?.isConnected)sourceFocus.focus({preventScroll:true})
   sourceFocus=null
 }
 function back(){
   if(!game){closePanel();screen='home'}
+  else if(screen==='editor')interval()
   else if(screen==='tips'||screen==='roster'||screen==='confirm')showPause()
   else if(screen==='intermission-exit')interval()
   else if(paused&&screen==='pause')resume()
 }
 const closeBtn='<button class="round" id="back" aria-label="Retour">'+icon('close')+'</button>'
+function chooseLines(){
+  screen='editor'
+  sound.start();sound.play('tap')
+  const team=prefs.team
+  stopEditing=editLines({
+    team,initial:game?.rosters[team]??squads[team],logo,panel,closeBtn,back,start,
+    turned:()=>sideways,tap:()=>sound.play('tap')
+  })
+}
 function roster(team){
   screen='roster'
-  const members=squads[team]
+  const members=game?.rosters[team]??squads[team]
   const rows=(start,n,count,kind)=>Array.from({length:n},(_,i)=>{
     const items=members.slice(start+i*count,start+(i+1)*count)
     return `<div class="lineRow ${kind}"><i>${count===1?'G':i+1}</i>${items.map(p=>`<div class="player"><canvas width="128" height="124" data-id="${p.slot}"></canvas><span><b>nº ${p.no}</b>${p.name}</span></div>`).join('')}</div>`
@@ -95,7 +110,7 @@ function roster(team){
     <div class="rosterGrid"><div><h2 class="label">Attaquants</h2>${rows(0,4,3,'trio')}</div>
     <div><h2 class="label">Défenseurs</h2>${rows(12,3,2,'duo')}<h2 class="label goalieLabel">Gardien</h2>${rows(18,1,1,'solo')}</div></div>`)
   all('#rosterSides button').forEach((el,i)=>el.onclick=()=>roster(i))
-  all('[data-id]').forEach(el=>portrait(el,members[+el.dataset.id],logo))
+  all('[data-id]').forEach(el=>portrait(el,squads[team][+el.dataset.id],logo))
   on('back',back)
 }
 function tiltText(){return !tiltSupport?'Manette tactile':tilt?'Revenir au tactile':'Activer l’inclinaison'}
@@ -204,7 +219,7 @@ function interval(){
     <button class="primary" id="next">${final?'Rejouer':'Jouer la période '+(g.period+1)} ${icon('next')}</button></footer>`)
   all('#tabs button').forEach((el,i)=>el.onclick=()=>showSheet(i))
   showSheet(g.user)
-  on('next',()=>{if(final)start();else{g.next();resume()}})
+  on('next',()=>{if(final)chooseLines();else{g.next();resume()}})
   on('menu',()=>{
     if(final){home();return}
     screen='intermission-exit'
@@ -287,7 +302,7 @@ function tick(now){
   }
   raf=requestAnimationFrame(tick)
 }
-function start(){
+function start(lineup){
   cancelAnimationFrame(raf)
   sound.start();sound.play('tap')
   clean();closePanel();display('match',true);display('home',false)
@@ -301,7 +316,7 @@ function start(){
       return
     }
   }
-  game=new Game({...prefs,emit:event})
+  game=new Game({...prefs,lineup,emit:event})
   prev=performance.now()
   raf=requestAnimationFrame(tick)
 }
@@ -415,7 +430,7 @@ listenMedia(vertical,()=>{
 listenMedia(small,updateTouch)
 document.addEventListener('fullscreenchange',setupIcons)
 $('match').addEventListener('contextmenu',e=>e.preventDefault())
-on('play',start);on('lineups',()=>roster(prefs.team));on('guide',guide)
+on('play',chooseLines);on('lineups',()=>roster(prefs.team));on('guide',guide)
 on('pause',showPause);on('lines',()=>action('shift'))
 async function copyLink(){
   const field=$('gameLink')
