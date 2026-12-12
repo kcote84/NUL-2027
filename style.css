@@ -151,13 +151,19 @@ html:has(#modal:not([hidden])){touch-action:pan-y}
 .scoreBig span{color:var(--blue);padding:0 .18em}
 #card.compact .primary{margin:2.6vh 0 1.5vh}
 #card .exit{color:#ffa68c}
-#rotate{display:none;flex-direction:column;text-align:center;gap:2vh;background:linear-gradient(#05132bd4,#001025fd),url(assets/duel.webp) 72% 50%/cover}
-#rotate .shield{height:15vh}
-#rotate h2{font:var(--display);font-size:12vw}
-#rotate strong{font-size:6vw}
-#rotate p{color:#dbeeff}
-#rotate span{font-size:10vw;color:var(--blue)}
-#rotate .expand{flex:none;font-size:1.2em;padding:.75em 1.5em}
+#rotate,#loadHelp{display:none;flex-direction:column;text-align:center;align-items:center;gap:clamp(8px,1.75vh,19px);background:linear-gradient(#05132bcc,#001025fa),url(assets/duel.webp) 72% 50%/cover;overflow:auto;touch-action:pan-y;padding:max(14px,env(safe-area-inset-top)) 7vw max(14px,env(safe-area-inset-bottom))}
+#rotate>*{flex:none}
+#rotate{justify-content:flex-start}
+#rotate .shield{height:min(12vh,22vw,110px);margin-top:auto}
+#rotate h2{font:var(--display);font-size:clamp(36px,12vw,80px)}
+#rotate strong,#loadHelp strong{font-size:clamp(20px,6vw,32px)}
+#rotate p,#loadHelp p{color:#dbeeff;max-width:23em;text-wrap:balance}
+#rotate span{font-size:min(8vh,11vw);color:var(--blue);margin:1vh 0}
+#rotate .primary{min-height:50px;font-size:23px;width:min(100%,320px)}
+.browserHelp{margin:1.6vh 0 auto;display:flex;align-items:center;flex-direction:column;gap:8px;border-top:1px solid var(--border);padding-top:2.3vh;font-size:14px}
+#rotate .minor{flex:none;text-transform:none;font:inherit;font-size:15px;padding:11px 20px;color:var(--blue)}
+#loadHelp{display:flex;justify-content:center;z-index:6}
+#gameLink,#loadHelp input{width:min(80vw,325px);padding:10px 4px;text-align:center;font:14px Arial,sans-serif;color:white;background:#071a30;border:1px solid var(--border);user-select:text;-webkit-user-select:text}
 @media (hover:hover){
   .options button:hover,.round:hover,.minor:hover,#lines:hover{background:#174868;border-color:var(--blue)}
   nav button:hover{color:var(--blue)}
@@ -261,4 +267,65 @@ html:has(#modal:not([hidden])){touch-action:pan-y}
   #sheet{grid-template-columns:45% 1fr}
   .rows td,.rows th,.scoring li,.byPeriod{padding:.36em}
   #card.report #tabs button{padding:0 .3em}
+}
+
+/* Le navigateur reste vertical. Seul le jeu pivote, sans recharger le match. */
+@media (orientation:portrait){
+  html.sideways{
+    --long:1vh;--u:min(1vw,.605 * var(--long));
+    --left:max(env(safe-area-inset-top),4vh);--right:max(env(safe-area-inset-bottom),3vh);
+    --hud:clamp(42px,9.6vw,86px);--btn:clamp(34px,6vw,61px);--tap:clamp(55px,18vw,100px)
+  }
+  @supports(height:100dvh){html.sideways{--long:1dvh}}
+  .sideways #rotate,.sideways #keys,.sideways .expand{display:none}
+  .sideways .page:not(#rotate):not(#loadHelp){
+    inset:0 auto auto 100%;width:calc(100 * var(--long));height:100vw;
+    transform:rotate(90deg);transform-origin:0 0
+  }
+  .sideways .top{top:3vw}
+  .sideways .brand{letter-spacing:.1em}
+  .sideways #lobby{width:min(39 * var(--long),60vw);margin-left:max(6vh,var(--left));margin-top:8vw}
+  .sideways h1{font-size:min(11.5 * var(--long),18vw)}
+  .sideways .location{margin:1vw 0 2.4vw;font-size:clamp(9px,1.3vh,15px);gap:.53em;letter-spacing:.1em}
+  .sideways .option{margin-bottom:2vw}
+  .sideways .options button{height:max(30px,8vw)}
+  .sideways #sideSelect button{height:12vw;font-size:clamp(15px,4.15vw,34px)}
+  .sideways .primary{min-height:10vw;font-size:clamp(18px,5.1vw,44px)}
+  .sideways nav button{font-size:clamp(11px,2.9vw,24px);min-height:8vw}
+  .sideways #hud{height:var(--hud);padding:0}
+  .sideways #pause{left:max(2vh,env(safe-area-inset-top))}
+  .sideways #lines{right:max(2vh,env(safe-area-inset-bottom));font-size:clamp(11px,2.1vw,22px)}
+  .sideways #score{font-size:clamp(15px,min(3.3vh,4vw),37px)}
+  .sideways #state{font-size:clamp(11px,2.1vw,22px)}
+  .sideways #draw,.sideways #toast,.sideways #alert{font-size:clamp(11px,2.6vw,24px)}
+  .sideways #bill{font-size:clamp(19px,5vw,60px)}
+  .sideways #touch{display:block}
+  .sideways #padZone{left:max(1vh,env(safe-area-inset-top));bottom:0}
+  .sideways #touch button{bottom:5%}
+  .sideways #touch #primaryAction{right:var(--right)}
+  .sideways #touch #secondaryAction{right:calc(var(--right) + 1.12 * var(--tap));bottom:2.5%}
+  .sideways #touch #sprint{right:calc(var(--right) + .12 * var(--tap));bottom:calc(5% + 1.11 * var(--tap))}
+  .sideways #card{width:min(92%,170vw);max-height:96vw;padding:2.5vw 2vh}
+  .sideways #card.compact{width:min(74%,98vw)}
+  .sideways #card h3{font-size:clamp(21px,5vw,52px)}
+  .sideways #card .scoreBig{font-size:clamp(23px,5vw,52px);margin:2vw 0 1vw}
+  .sideways #card header,.sideways #card .rosterTop{margin-bottom:2vw}
+  .sideways #card p,.sideways #card .minor,.sideways #card .options button{font-size:clamp(12px,2.2vw,21px)}
+  .sideways #card .minor{padding:.48em .68em;min-height:32px}
+  .sideways #card .options button{height:8vw;min-height:30px}
+  .sideways #card .primary{font-size:clamp(17px,3.6vw,34px);min-height:max(34px,7.5vw)}
+  .sideways #card .label{font-size:clamp(10px,1.9vw,19px)}
+  .sideways #card .hintGrid,.sideways .rosterGrid{gap:1vw 2vh}
+  .sideways .hintGrid b,.sideways .pref b{font-size:clamp(13px,2.5vw,22px)}
+  .sideways .player{height:14vw;font-size:clamp(10px,min(1.46vh,2.7vw),21px)}
+  .sideways #card.report{width:94%;height:94vw;gap:1.45vw}
+  .sideways #card.report header,.sideways #card.report .scoreBig{margin:0}
+  .sideways #card.report h3,.sideways #card.report .scoreBig{font-size:min(4vh,5.5vw)}
+  .sideways #sheet,.sideways .report .switch>span{font-size:clamp(12px,2.29vw,20px)}
+  .sideways .details{gap:1.6vw}
+  .sideways #card.report #tabs button{padding:0 .3em}
+}
+@media(max-aspect-ratio:1/2){
+  .sideways .art{background-position:0 0,right center;background-size:cover,auto 100%}
+  .sideways .art:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#031122 calc(100% - 175vw),transparent calc(100% - 134vw))}
 }

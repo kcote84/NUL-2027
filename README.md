@@ -10,6 +10,8 @@ Les Blancs contre les Noirs, à Rivière-du-Loup. Un jeu de hockey de garage en 
 
 Tourne le téléphone à l’horizontale. Choisis ton équipe et le niveau Recrue, Pro ou Étoile. Dans **Commandes**, règle la durée d’une période à 1, 2 ou 4 minutes de jeu actif. Le cadran affiche 20 minutes accélérées. Les arrêts de jeu suspendent le temps.
 
+Si Messenger garde l’écran vertical, touche **Jouer de côté** et oriente le haut du téléphone vers la gauche. Les commandes suivent la rotation du jeu. Si l’écran pivote ensuite tout seul, le jeu reprend sa disposition normale. Le bouton **Copier le lien** permet aussi d’ouvrir le jeu dans Safari ou Chrome.
+
 | Action | Téléphone | Clavier |
 | --- | --- | --- |
 | Mise au jeu | Passe au signal GO | X au signal GO |
@@ -54,6 +56,7 @@ Le jeu utilise Canvas 2D, Web Audio et les événements de pointeur. Il se lance
 
 - `npm test` exécute les tests de la simulation avec Node.js 22 ou plus récent.
 - `npm run pack` produit `dist/NUL-2027.html`, un fichier autonome à ouvrir directement dans un navigateur.
-- Le site publié utilise un cache hors ligne. Modifier la version dans `sw.js` à chaque mise à jour des ressources.
+- Le site utilise un cache hors ligne. Une mise à jour attend la fermeture des onglets de l’ancienne version avant de prendre le relais. Pour garder ton match, laisse la page ouverte jusqu’à la fin. Actualiser ou fermer la page efface la partie en mémoire.
+- À chaque publication, modifier la version dans `sw.js`. Pour les fichiers de démarrage modifiés, actualiser aussi les paramètres `?v=` dans `index.html` et les imports concernés.
 
 Le blason a été fourni par la ligue pour ce projet. Les illustrations de couverture sont originales. Les polices Barlow et Barlow Condensed sont incluses sous [licence SIL Open Font](assets/OFL.txt).

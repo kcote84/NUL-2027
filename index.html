@@ -10,7 +10,7 @@
   <link rel="icon" href="assets/embleme.png">
   <link rel="apple-touch-icon" href="assets/icone.png">
   <link rel="manifest" href="app.webmanifest">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <img id="logo" src="assets/embleme.png" hidden alt="">
@@ -19,6 +19,7 @@
     <header class="top">
       <div class="brand"><img class="shield" alt="NUL"><span>National Underground League</span></div>
       <div class="tools">
+        <button class="round" id="upright" aria-label="Revenir à l’écran vertical" data-icon="rotate" hidden></button>
         <button class="round sound" aria-label="Son" title="Son" aria-pressed="true"></button>
         <button class="round expand" aria-label="Plein écran" title="Plein écran"></button>
       </div>
@@ -82,9 +83,27 @@
     <h2>NUL <b>2027</b></h2>
     <span data-icon="rotate"></span>
     <strong>Tourne ton téléphone</strong>
-    <p>La partie se joue en mode paysage.</p>
-    <button class="expand minor">Plein écran</button>
+    <p>L’écran reste vertical ? Touche le bouton et tourne le haut du téléphone vers la gauche.</p>
+    <button class="primary" id="sideways" hidden>Jouer de côté</button>
+    <div class="browserHelp">
+      <p>Si Messenger bloque le jeu, ouvre le lien dans Safari ou Chrome.</p>
+      <button class="minor" id="copy" hidden>Copier le lien</button>
+      <input id="gameLink" readonly aria-label="Lien du jeu" value="https://kcote84.github.io/NUL-2027/" hidden>
+    </div>
   </div>
-  <script type="module" src="src/main.js"></script>
+  <aside id="loadHelp" class="page" role="alert" hidden>
+    <strong>Le jeu n’a pas pu démarrer.</strong>
+    <p>Si tu es dans Messenger, ouvre le lien dans Safari ou Chrome. Tu peux aussi le copier ci-dessous.</p>
+    <input readonly aria-label="Lien du jeu" value="https://kcote84.github.io/NUL-2027/">
+  </aside>
+  <script>
+    // Ce secours fonctionne aussi si le navigateur intégré ne charge pas les modules.
+    window.setTimeout(function(){
+      if(!document.documentElement.hasAttribute('data-ready')&&document.getElementById('match').hidden){
+        document.getElementById('loadHelp').hidden=false
+      }
+    },10000)
+  </script>
+  <script type="module" src="src/main.js?v=5"></script>
 </body>
 </html>

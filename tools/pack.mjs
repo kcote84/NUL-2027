@@ -11,13 +11,13 @@ let js=''
 for(const mod of ['teams','rules','score','game','render','ui','main']){
   const src=read('src/'+mod+'.js')
   const pub=Array.from(src.matchAll(/^export (?:function|class|const) (\w+)/gm),m=>m[1])
-  const body=src.replace(/^import (.+?) from '\.\/(\w+)\.js'/gm,'const $1 = modules.$2').replace(/^export /gm,'')
+  const body=src.replace(/^import (.+?) from '\.\/(\w+)\.js(?:\?v=\d+)?'/gm,'const $1 = modules.$2').replace(/^export /gm,'')
   js+='modules.'+mod+'=(()=>{\n'+body+'\nreturn {'+pub.join(',')+'}\n})();\n'
 }
 let html=read('index.html').replace(/ +<link rel="(?:manifest|apple-touch-icon|icon)".*?>/g,'')
- .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css+'</style>')
+ .replace(/<link rel="stylesheet" href="style\.css(?:\?v=\d+)?">/,()=>'<style>'+css+'</style>')
  .replace('assets/embleme.png',encode('assets/embleme.png'))
- .replace('<script type="module" src="src/main.js"></script>',()=>'<script>(()=>{"use strict";const modules={};\n'+js+'\n})()</script>')
+ .replace(/<script type="module" src="src\/main\.js(?:\?v=\d+)?"><\/script>/,()=>'<script>(()=>{"use strict";const modules={};\n'+js+'\n})()</script>')
 mkdirSync(dirname(output),{recursive:true})
 writeFileSync(output,html)
 console.log('Jeu autonome créé dans '+output)

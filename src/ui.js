@@ -16,6 +16,10 @@ const paths={
 export function icon(name){
   return '<svg viewBox="0 0 24 24" fill="'+(['pause','bolt'].includes(name)?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(name==='check'?3.2:2)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>'
 }
+// Les coordonnées tactiles restent celles de l'écran lorsque le jeu est tourné en CSS.
+export function padPoint(x,y,rect,sideways){
+  return sideways?{x:y-rect.top,y:rect.right-x}:{x:x-rect.left,y:y-rect.top}
+}
 export function kit(dark,logo){
   const color=dark?'#121b29':'#f7fbff',edge=dark?'#ecf4ff':'#0e1b31',line=dark?'#bccbd9':'#e9f5ff'
   return '<svg viewBox="0 0 80 72" aria-hidden="true"><path fill="'+color+'" stroke="'+line+'" stroke-width="1.7" stroke-linejoin="round" d="M29 6L13 12 2 45l12 6 8-16-3 30h42l-3-30 8 16 12-6-11-33-16-6Q40 16 29 6Z"/><path fill="'+edge+'" d="M28 6Q40 15 52 6l-4 7-8 5-9-5ZM21 52h38v5H21zM7 29l13 5-2 5-12-5zM73 29 60 34l2 5 12-5z"/><path d="M20 60h40M6 37l11 5M74 37l-11 5" stroke="'+edge+'" stroke-width="2.4"/><image x="27" y="20" width="26" height="29" href="'+logo+'"/></svg>'

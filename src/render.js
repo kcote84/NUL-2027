@@ -18,8 +18,20 @@ function paint(c,fill,stroke,w){
 function oval(c,x,y,rx,ry,fill,stroke=null,w=1){
   c.beginPath();c.ellipse(x,y,rx,ry,0,0,tau);paint(c,fill,stroke,w)
 }
+function rectangle(c,x,y,w,h,r){
+  if(!r)return c.rect(x,y,w,h)
+  if(c.roundRect)return c.roundRect(x,y,w,h,r)
+  // Les anciens navigateurs intégrés disposent de arcTo, sans roundRect.
+  r=Math.min(r,w/2,h/2)
+  c.moveTo(x+r,y)
+  c.arcTo(x+w,y,x+w,y+h,r)
+  c.arcTo(x+w,y+h,x,y+h,r)
+  c.arcTo(x,y+h,x,y,r)
+  c.arcTo(x,y,x+w,y,r)
+  c.closePath()
+}
 function slab(c,x,y,w,h,fill,r=0,stroke=null,t=1){
-  c.beginPath();if(r)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);paint(c,fill,stroke,t)
+  c.beginPath();rectangle(c,x,y,w,h,r);paint(c,fill,stroke,t)
 }
 function textAt(c,s,x,y,size,col,align='center',display=true){
   c.font=(display?'italic 900 ':'700 ')+size+'px '+(display?'Display':'Body')+', sans-serif'
@@ -119,7 +131,7 @@ function rinkArt(c,logo){
     path(c,[x,y,x+Math.cos(a)*l,y+Math.sin(a)*l],i%3?'#ffffff73':'#4982b029',rng()*.7+.25)
   }
   c.restore()
-  c.lineWidth=20;c.strokeStyle='#0d3d7113';c.beginPath();c.roundRect(-X,-Y,2*X,2*Y,R);c.stroke()
+  c.lineWidth=20;c.strokeStyle='#0d3d7113';c.beginPath();rectangle(c,-X,-Y,2*X,2*Y,R);c.stroke()
   c.restore()
   for(const s of [-1,1]){
     c.save();c.scale(s,1);c.translate(G,0)
@@ -243,10 +255,13 @@ export class View {
   size(){
     const el=this.canvas, px=Math.min(2,window.devicePixelRatio||1)
     const w=Math.round(el.clientWidth*px),h=Math.round(el.clientHeight*px)
-    if(this.w===w&&this.h===h)return
+    // Pendant l'ouverture ou la rotation, l'espace peut être nul. Les boucles
+    // du décor avancent par multiples de l'échelle, qui doit rester positive.
+    if(!(w>=32&&h>=32))return false
+    if(this.w===w&&this.h===h)return true
     this.w=el.width=w;this.h=el.height=h
     this.scale=Math.min(w/1215,h/584)
-    this.bg=document.createElement('canvas')
+    if(!this.bg)this.bg=document.createElement('canvas')
     this.bg.width=w;this.bg.height=h
     const c=this.bg.getContext('2d')
     const s=this.scale
@@ -262,11 +277,11 @@ export class View {
     }
     c.fillStyle='#000a1c88';c.fillRect(0,0,w,h)
     c.drawImage(this.plate,w/2-635*s,h/2-318*s,1270*s,636*s)
+    return true
   }
   draw(g){
-    this.size()
+    if(!this.size())return
     const c=this.ctx,s=this.scale
-    if(!s)return
     c.drawImage(this.bg,0,0)
     c.save();c.translate(this.w/2,this.h/2);c.scale(s,s)
     c.lineJoin='round';c.lineCap='round'

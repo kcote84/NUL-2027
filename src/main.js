@@ -1,8 +1,8 @@
 import { squads, colors } from './teams.js'
 import { Game, neutral } from './game.js'
 import { clockText, clamp } from './rules.js'
-import { View, portrait } from './render.js'
-import { icon, kit, Sound } from './ui.js'
+import { View, portrait } from './render.js?v=5'
+import { icon, kit, Sound, padPoint } from './ui.js?v=5'
 
 const $=id=>document.getElementById(id)
 const all=s=>[...document.querySelectorAll(s)]
@@ -14,7 +14,7 @@ const vertical=matchMedia('(orientation:portrait)')
 let game=null,screen='home',paused=false,showTouch=small.matches
 let view,sourceFocus=null,raf=0,prev=0
 let tilt=false,anchor=null,sensorValue=null,tipTimer=0
-let joy=null,turbo=false
+let joy=null,turbo=false,sideways=false
 const tiltSupport=typeof window.DeviceOrientationEvent!=='undefined' && window.isSecureContext
 function on(id,fn){$(id).onclick=fn}
 function display(id,visible){$(id).hidden=!visible}
@@ -134,7 +134,8 @@ async function toggleTilt(){
 }
 window.addEventListener('deviceorientation',e=>{
   if(!tilt||e.beta==null||e.gamma==null)return
-  const sign=(window.screen.orientation?.angle??window.orientation)===270||window.orientation===-90?-1:1
+  const angle=sideways?90:(window.screen.orientation?.angle??window.orientation)
+  const sign=angle===270||angle===-90?-1:1
   const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180
   const u=Math.sin(b)*sign,v=-Math.sin(g)*Math.cos(b)*sign
   if(!anchor)anchor=[u,v]
@@ -291,7 +292,15 @@ function start(){
   sound.start();sound.play('tap')
   clean();closePanel();display('match',true);display('home',false)
   paused=false;screen='match';tipTimer=0
-  if(!view)view=new View($('rink'),logo)
+  if(!view){
+    try{view=new View($('rink'),logo)}
+    catch(error){
+      console.error(error)
+      if($('loadHelp'))display('loadHelp',true)
+      else home()
+      return
+    }
+  }
   game=new Game({...prefs,emit:event})
   prev=performance.now()
   raf=requestAnimationFrame(tick)
@@ -318,7 +327,7 @@ document.addEventListener('keydown',e=>{
   }
   if(!$('modal').hidden&&code==='Tab'){
     const buttons=all('#card button:not(:disabled)')
-    const first=buttons[0],last=buttons.at(-1)
+    const first=buttons[0],last=buttons[buttons.length-1]
     if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}
     return
@@ -345,7 +354,8 @@ function watch(id,down,up){
     if(paused||!game||pointer!=null)return
     e.preventDefault()
     pointer=e.pointerId
-    el.setPointerCapture(e.pointerId);el.classList.add('down')
+    try{el.setPointerCapture(e.pointerId)}catch{}
+    el.classList.add('down')
     down(e)
   })
   const end=e=>{
@@ -363,15 +373,16 @@ watch('sprint',()=>{turbo=true},()=>{turbo=false})
 const zone=$('padZone'),pad=$('pad')
 function movePad(e){
   if(!joy||joy.id!==e.pointerId)return
-  const dx=e.clientX-joy.x,dy=e.clientY-joy.y,r=Math.max(Math.hypot(dx,dy),joy.r)
+  const pos=padPoint(e.clientX,e.clientY,joy.rect,sideways)
+  const dx=pos.x-joy.x,dy=pos.y-joy.y,r=Math.max(Math.hypot(dx,dy),joy.r)
   control.x=dx/r;control.y=dy/r
   $('thumb').style.transform='translate('+(control.x*joy.r)+'px,'+(control.y*joy.r)+'px)'
 }
 watch('padZone',e=>{
   const rect=zone.getBoundingClientRect(),radius=pad.offsetWidth/2
-  joy={id:e.pointerId,x:e.clientX,y:e.clientY,r:radius*.64}
-  pad.style.left=e.clientX-rect.x-radius+'px'
-  pad.style.top=e.clientY-rect.y-radius+'px'
+  joy={id:e.pointerId,rect,...padPoint(e.clientX,e.clientY,rect,sideways),r:radius*.64}
+  pad.style.left=joy.x-radius+'px'
+  pad.style.top=joy.y-radius+'px'
   if(tilt)anchor=null
   movePad(e)
 },()=>{
@@ -384,19 +395,55 @@ document.addEventListener('pointerdown',e=>{
 },{passive:true})
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&game&&!paused)showPause()})
 window.addEventListener('blur',()=>{if(game&&!paused)showPause()})
-vertical.addEventListener('change',()=>{
-  anchor=null
+function listenMedia(query,fn){
+  if(query.addEventListener)query.addEventListener('change',fn)
+  else query.addListener(fn)
+}
+function updateTouch(){showTouch=sideways||small.matches||document.body.classList.contains('touch')}
+function turn(enabled){
+  sideways=enabled&&vertical.matches
+  document.documentElement.classList.toggle('sideways',sideways)
+  if($('upright'))display('upright',sideways)
+  anchor=null;sensorValue=null
+  clean()
+  updateTouch()
+}
+listenMedia(vertical,()=>{
+  turn(false)
   if(vertical.matches&&game&&!paused)showPause()
 })
-small.addEventListener('change',()=>{showTouch=small.matches||document.body.classList.contains('touch')})
+listenMedia(small,updateTouch)
 document.addEventListener('fullscreenchange',setupIcons)
 $('match').addEventListener('contextmenu',e=>e.preventDefault())
 on('play',start);on('lineups',()=>roster(prefs.team));on('guide',guide)
 on('pause',showPause);on('lines',()=>action('shift'))
+async function copyLink(){
+  const field=$('gameLink')
+  try{
+    await navigator.clipboard.writeText(field.value)
+    set('copy','Lien copié !')
+  }catch{
+    field.hidden=false
+    field.focus()
+    field.select()
+    field.setSelectionRange(0,field.value.length)
+    set('copy','Sélectionner le lien')
+  }
+}
 selectGroup(all('[data-side]'),'team','side')
 selectGroup(all('[data-level]'),'difficulty','level')
 setupIcons()
-Promise.all([logo.decode(),document.fonts.ready]).then(()=>{if(view){view.redraw();view.w=0}}).catch(()=>{})
-if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname!=='localhost'){
-  navigator.serviceWorker.register('./sw.js').catch(()=>{})
+// Une page précédente peut encore être présente dans le cache HTTP.
+if($('sideways')){
+  on('sideways',()=>turn(true))
+  on('upright',()=>turn(false))
+  on('copy',copyLink)
+  display('sideways',true);display('copy',true);display('loadHelp',false)
 }
+document.documentElement.setAttribute('data-ready','')
+Promise.all([logo.decode?.(),document.fonts?.ready]).then(()=>{if(view){view.redraw();view.w=0}}).catch(()=>{})
+try{
+  if(location.protocol==='https:'&&location.hostname!=='localhost'&&navigator.serviceWorker){
+    navigator.serviceWorker.register('./sw.js').catch(()=>{})
+  }
+}catch{} // Le jeu fonctionne aussi sans accès au cache hors ligne.
