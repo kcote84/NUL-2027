@@ -32,7 +32,11 @@ Sur un appareil compatible, ouvre **Commandes**, tiens le téléphone dans ta po
 
 L’arbitre signale les fautes en levant le bras. Une mineure dure deux minutes au cadran. Selon les punitions en cours, les équipes se retrouvent à cinq, quatre ou trois patineurs. Une troisième mineure attend une place au cadran. Un but en avantage numérique libère la mineure admissible ayant le moins de temps à purger. Une paire de mineures simultanées à effectif complet donne un quatre contre quatre. Si une pénalité est déjà au cadran, une nouvelle paire se compense.
 
-Ces mécanismes s’inspirent des [règles 15, 16, 19 et 26 de la LNH](https://media.nhl.com/site/asset/public/ext/2025-26/2025-26Rules.pdf#page=38). L’arbitrage est volontairement fréquent. La simulation couvre les mineures et accepte un match nul après trois périodes. Les hors-jeu, les dégagements refusés, les majeures et la prolongation ne sont pas simulés.
+Les deux clubs peuvent être punis indépendamment. Les délais suivent le cadran du match, quelle que soit la durée choisie. Une mise en échec sur le porteur en pleine glace est permise. Charger un joueur contre la bande ou frapper un adversaire sans la rondelle augmente le risque de punition. L’ordinateur peut aussi commettre une faute en tentant de récupérer la rondelle.
+
+L’équipe fautive est indiquée dès que l’arbitre lève le bras. Sous le score, l’avantage numérique apparaît en turquoise pour ton équipe et en jaune pour l’adversaire. Le sommaire affiche le nombre de punitions de chaque équipe depuis le début du match, y compris les mineures simultanées.
+
+Ces mécanismes s’inspirent des [règles 15, 16, 19 et 26 de la LNH](https://media.nhl.com/site/asset/public/ext/2025-26/2025-26Rules.pdf#page=38). La simulation couvre les mineures et accepte un match nul après trois périodes. Les hors-jeu, les dégagements refusés, les majeures et la prolongation ne sont pas simulés.
 
 Aux deux entractes et à la fin du match, consulte les onglets **Blancs** et **Noirs**. Les buts, les passes et les points sont ceux de la partie en cours. Le jeu crédite jusqu’à deux passeurs distincts avant chaque but. Une récupération adverse ou une remise en jeu interrompt la séquence.
 

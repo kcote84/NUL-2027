@@ -44,15 +44,14 @@ export class Game {
     this.def=0
     this.sk=[]
     this.keepers=[]
-    this.liveTime=0
     this.total=0
     this.remainder=0
     this.benchTime=0
     this.ref={x:-40,y:-195,angle:0,step:0}
     this.effects=[]
     this.pending=null
-    this.cool=6
-    this.nextFoul=10+this.rng()*16
+    // Chaque club a son propre délai, en secondes du cadran de la patinoire.
+    this.foulWait=[0,1].map(()=>60+this.rng()*1250)
     this.event=null
     this.tap=0
     this.stamina=1
@@ -297,6 +296,10 @@ export class Game {
   }
   signal(who,reason,pair=null){
     if(!this.inPlay||this.pending||this.box.out(who.id))return
+    // Une faute signalée peut être annulée par un but. Dans les deux cas,
+    // elle ne repousse pas la prochaine faute possible du club adverse.
+    this.foulWait[who.side]=45+this.rng()*1710
+    if(pair)this.foulWait[pair.side]=45+this.rng()*1710
     this.pending={who,reason,pair}
     this.send('arm')
     if(pair||this.puck.owner?.side===who.side)this.assess()
@@ -307,8 +310,6 @@ export class Game {
     if(pair)this.box.pair(who,pair)
     else this.box.minor(who,reason)
     this.pending=null
-    this.cool=3.2
-    this.nextFoul=this.liveTime+9+this.rng()*24
     const x=pair?0:-this.dir(who.side)*360
     const y=pair?0:(this.puck.y<0?-118:118)
     this.stop('penalty',2.05,{who,pair,reason,x,y})
@@ -355,10 +356,10 @@ export class Game {
     if(!this.inPlay)return
     const delta=Math.min(this.left,dt*this.rate)
     this.left-=delta
-    this.liveTime+=dt
+    this.foulWait[0]-=delta
+    this.foulWait[1]-=delta
     this.benchTime+=dt
     this.controlLock-=dt
-    this.cool-=dt
     if(this.box.tick(delta)||(this.relief!=null&&this.puck.owner?.id!==this.relief&&!this.puck.flight))this.refresh()
     if(this.left<=1e-6){
       if(this.pending){this.box.minor(this.pending.who,this.pending.reason);this.pending=null}
@@ -396,7 +397,7 @@ export class Game {
       confine(p,17)
       this.netGuard(p)
     }
-    this.contacts(dt)
+    this.contacts()
     if(!this.inPlay)return
     this.moveRef(dt)
     this.moveKeepers(dt)
@@ -474,7 +475,13 @@ export class Game {
       else {p.y=(p.y<0?-1:1)*(M+13);p.vy=0}
     }
   }
-  contacts(dt){
+  stickFoul(defender,carrier){
+    if(this.pending||this.foulWait[defender.side]>0)return
+    const roll=this.rng()
+    if(roll<.07)this.signal(defender,'Rudesse',carrier)
+    else this.signal(defender,roll<.38?'Accrochage':roll<.69?'Faire trébucher':'Coup de bâton')
+  }
+  contacts(){
     const n=this.sk.length
     for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
       const a=this.sk[i],b=this.sk[j]
@@ -489,30 +496,43 @@ export class Game {
       }
       if(a.side===b.side||a.stun>0||b.stun>0)continue
       const h=a.hit>0?a:b.hit>0?b:null,other=h===a?b:a
-      const isCarrier=a===this.puck.owner||b===this.puck.owner
+      const carrier=this.puck.owner
       if(h){
-        const carrying=other===this.puck.owner
+        const carrying=other===carrier
+        const late=!carrying&&!(this.puck.last===other&&this.puck.age<.3)
+        // Une charge sur le porteur en pleine glace est régulière. Pour une
+        // charge contre la bande, vérifier aussi le sens du contact et les coins.
+        const nx=other.x-clamp(other.x,-X+R,X-R),ny=other.y-clamp(other.y,-Y+R,Y-R)
+        const boarding=carrying&&length(nx,ny)>R-48&&h.vx*nx+h.vy*ny>0
         h.hit=0
         this.send('hit')
         other.vx=h.vx*.65;other.vy=h.vy*.65;other.stun=.57
         this.particles(other.x,other.y,16)
         if(carrying){this.freePuck();this.puck.vx=h.vx*.54;this.puck.vy=h.vy*.54}
-        if(!this.pending&&this.cool<=0&&(!carrying||this.rng()<.22)){
-          this.signal(h,carrying?'Donner de la bande':'Obstruction')
-          if(!carrying||!this.puck.owner)this.assess()
-          return
+        if(!this.pending&&(late||boarding)){
+          // Les gestes risqués répétés augmentent le risque de punition.
+          this.foulWait[h.side]-=1.5*this.rate
+          if(this.foulWait[h.side]<=0){
+            this.signal(h,boarding?'Donner de la bande':'Obstruction')
+            if(!this.puck.owner)this.assess()
+            return
+          }
+        }
+        continue
+      }
+      if(this.pending)continue
+      const approachA=a.vx*dx+a.vy*dy,approachB=-b.vx*dx-b.vy*dy
+      if(carrier===a||carrier===b){
+        const defender=carrier===a?b:a
+        if((defender===a?approachA:approachB)>40)this.stickFoul(defender,carrier)
+      }else if(Math.max(approachA,approachB)>95&&approachA+approachB>60){
+        const offender=approachA>approachB?a:b
+        if(this.foulWait[offender.side]<=-45){
+          this.signal(offender,'Obstruction')
+          if(!carrier)this.assess()
         }
       }
-      if(this.liveTime>=this.nextFoul&&!this.pending&&this.cool<=0){
-        if(!isCarrier && this.liveTime<this.nextFoul+1.5)continue
-        const carrier=this.puck.owner
-        const offender=carrier===a?b:carrier===b?a:this.rng()>.5?a:b
-        const r=this.rng()
-        if(r<.18)this.signal(offender,'Rudesse',offender===a?b:a)
-        else this.signal(offender,!isCarrier?'Obstruction':r<.45?'Accrochage':r<.73?'Faire trébucher':'Coup de bâton')
-        if(!carrier)this.assess()
-        return
-      }
+      if(!this.inPlay||this.pending)return
     }
   }
   poke(dt){
@@ -525,7 +545,8 @@ export class Game {
     const assist=p.side===this.user?(p===this.human?1.16:.64):this.level.strip
     if(l<43&&this.rng()<dt*assist*3.1){
       p.swing=.13;carrier.lock=.43
-      this.give(p)
+      this.stickFoul(p,carrier)
+      if(this.inPlay)this.give(p)
     }
   }
   moveKeepers(dt){

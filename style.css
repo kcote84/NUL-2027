@@ -80,14 +80,15 @@ kbd{font:inherit;box-shadow:0 1px #c4d2ea70;border:1px solid var(--border);borde
 #state :first-child,#count{border-radius:0 0 0 7px}
 #state :last-child,#count{border-bottom-right-radius:7px}
 #state #count.odd{color:#051526;background:#ffbe32}
+#state #count.ours{background:var(--blue)}
 #draw,#toast,#alert{top:78%;padding:.58em 1.1em;font-size:clamp(12px,2.6vh,27px);background:#06172cf2;border-radius:5px;border-bottom:3px solid var(--blue);color:white}
 #draw strong,#toast b{color:var(--blue)}
 #toast{top:89%;font-size:clamp(11px,2vh,19px)}
 #alert{top:15%;background:#ffcd49;color:#051322;border-bottom-color:#e3750b;text-transform:uppercase;font-size:clamp(10px,1.9vh,17px)}
 #bill{top:49%;min-width:34%;background:#061428f5;box-shadow:0 10px 45px #00153160;padding:.42em 1.2em .6em;border-radius:5px;border-bottom:4px solid var(--blue);font-size:clamp(21px,5vh,60px)}
 #bill h3{font-size:1.18em;color:var(--blue)}
-#bill small{display:block;font-size:.47em;margin-top:.58em}
-#bill.penalty{border-color:#ffad21;padding-left:2.7em}
+#bill small{display:block;font-size:max(12px,.47em);margin-top:.58em}
+#bill.penalty{border-color:#ffad21;padding-left:3.6em}
 #bill.penalty h3{color:#ffc13e}
 #bill canvas{position:absolute;bottom:0;left:.2em;height:97%;width:auto}
 body:has(#modal:not([hidden])){touch-action:pan-y}
@@ -233,6 +234,9 @@ html:has(#modal:not([hidden])){touch-action:pan-y}
 .byPeriod span{color:#a8c4e0}
 .byPeriod b{margin-left:.3em;color:white}
 .byPeriod span:last-child b,.earned td:last-child{color:var(--blue)}
+.penaltyTotals{display:flex;align-items:center;justify-content:space-between;gap:.35em;padding:0 .4em;color:#c0d5ea;font-size:.96em}
+.penaltyTotals b{color:white;margin-left:.2em}
+.penaltyTotals strong{color:#ffc860}
 .rows,.scoring{overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#3b7799 #142943;background:#071929;border-radius:5px;margin:0;padding:0}
 .scoring{flex:1}
 .scoring li{list-style:none;display:flex;align-items:baseline;gap:1em;padding:.75em;border-bottom:1px solid #23405b}

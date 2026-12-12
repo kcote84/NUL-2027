@@ -3,12 +3,14 @@ export class Box {
   constructor(){
     this.list = []
     this.seq = 0
+    this.counts = [0,0]
   }
   active(s){return this.list.filter(p=>p.side===s && p.state==='clock')}
   strength(s){return 5-this.active(s).length}
   out(id){return this.list.some(p=>p.id===id)}
   record(player,reason,state,paired=false){
     if(this.out(player.id)) throw Error('Joueur déjà au banc des punitions')
+    this.counts[player.side]++
     this.list.push({id:player.id,side:player.side,state,reason,left:120,paired,index:this.seq++})
   }
   minor(player,reason){

@@ -179,6 +179,7 @@ function showSheet(team){
   all('#tabs button').forEach((el,i)=>el.setAttribute('aria-pressed',String(team===i)))
   $('sheet').innerHTML=`<div class="details">
       <div class="byPeriod">${periods.map((value,i)=>`<span>P${i+1} <b>${i<g.period?value:'–'}</b></span>`).join('')}<span>Total <b>${events.length}</b></span></div>
+      <div class="penaltyTotals"><strong>Punitions</strong>${colors.map((label,i)=>`<span>${label} <b>${g.box.counts[i]}</b></span>`).join('')}</div>
       <h2 class="label">Buts et passes</h2>
       <ol class="scoring">${list||'<li class="empty">Aucun but pour les '+colors[team]+'.</li>'}</ol></div>
     <div class="rows">
@@ -233,8 +234,12 @@ function event(type,info){
     if(type==='save')el.innerHTML='<h3>'+game.goalie(info.side).name+' fait l’arrêt !</h3>'
     if(type==='penalty'){
       const name=p=>p.name+' nº '+p.no
-      const who=info.pair?name(info.who)+' + '+name(info.pair):colors[info.who.side]+' · '+name(info.who)
-      el.innerHTML=`<canvas width="144" height="148"></canvas><h3>${info.reason} · 2 min</h3><small>${who}</small>`
+      const club=colors[info.who.side]
+      const title=info.pair?'Rudesse · 2 min chacun':'Punition aux '+club
+      const detail=info.pair
+        ?club+' · '+name(info.who)+' / '+colors[info.pair.side]+' · '+name(info.pair)
+        :info.reason+' · 2 min · '+name(info.who)
+      el.innerHTML=`<canvas width="144" height="148"></canvas><h3>${title}</h3><small>${detail}</small>`
       portrait(el.querySelector('canvas'),{ref:true},logo)
     }
   }
@@ -243,8 +248,10 @@ function event(type,info){
 function refreshHud(){
   const g=game,a=g.box.strength(0),b=g.box.strength(1)
   set('s0',g.score[0]);set('s1',g.score[1]);set('per','P'+g.period);set('time',clockText(g.left))
-  set('count',a+' contre '+b)
+  const advantage=a===b?null:a>b?0:1
+  set('count',a+' contre '+b+(advantage===null?'':' · Avantage '+colors[advantage]))
   $('count').classList.toggle('odd',a!==b)
+  $('count').classList.toggle('ours',advantage===g.user)
   for(const s of [0,1]){
     const times=g.box.active(s).map(p=>clockText(p.left))
     if(g.box.list.some(p=>p.side===s&&p.state==='wait'))times.push('+')
@@ -254,6 +261,7 @@ function refreshHud(){
   display('draw',g.phase==='face')
   display('toast',tipTimer>0&&g.inPlay&&!g.pending)
   display('alert',!!g.pending)
+  if(g.pending)set('alert','Punition à retardement · '+colors[g.pending.who.side])
   if(g.phase==='face'){
     const direction=g.dir(g.user)>0?'→':'←'
     const msg=g.tap?'Prêt !':g.delay>.7?'Mise au jeu · '+colors[g.user]+' '+direction:'GO · '+(showTouch?'Passe':'X')+' !'
