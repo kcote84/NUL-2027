@@ -1,0 +1,397 @@
+import { squads, colors } from './teams.js'
+import { Game, neutral } from './game.js'
+import { clockText, clamp } from './rules.js'
+import { View, portrait } from './render.js'
+import { icon, kit, Sound } from './ui.js'
+
+const $=id=>document.getElementById(id)
+const all=s=>[...document.querySelectorAll(s)]
+const logo=$('logo'),sound=new Sound()
+const control={x:0,y:0,boost:false},keys=new Set()
+const prefs={team:0,difficulty:1,minutes:2}
+const small=matchMedia('(pointer:coarse),(max-height:540px)')
+const vertical=matchMedia('(orientation:portrait)')
+let game=null,screen='home',paused=false,showTouch=small.matches
+let view,sourceFocus=null,raf=0,prev=0,stepTime=0
+let tilt=false,anchor=null,sensorValue=null,tipTimer=0
+let joy=null,turbo=false
+const tiltSupport=typeof window.DeviceOrientationEvent!=='undefined' && window.isSecureContext
+function on(id,fn){$(id).onclick=fn}
+function display(id,visible){$(id).hidden=!visible}
+function set(id,value){const el=$(id);if(el.textContent!==value)el.textContent=value}
+function setupIcons(){
+  all('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon))
+  all('.shield').forEach(el=>el.src=logo.src)
+  all('.choice').forEach(el=>el.innerHTML=icon('check'))
+  all('.kit').forEach((el,i)=>el.innerHTML=kit(i===1,logo.src))
+  all('.chev').forEach(el=>el.innerHTML=icon('next'))
+  bindSound()
+  all('.expand').forEach(el=>{
+    if(!document.fullscreenEnabled&&!document.documentElement.webkitRequestFullscreen){el.hidden=true;return}
+    if(el.classList.contains('round'))el.innerHTML=icon(document.fullscreenElement?'compress':'expand')
+    el.onclick=async()=>{
+      try{
+        if(document.fullscreenElement)await document.exitFullscreen()
+        else{
+          const el=document.documentElement
+          await (el.requestFullscreen?el.requestFullscreen():el.webkitRequestFullscreen())
+          if(window.screen.orientation?.lock)await window.screen.orientation.lock('landscape').catch(()=>{})
+        }
+      }catch{}
+    }
+  })
+}
+function bindSound(){
+  all('.sound').forEach(el=>{
+    el.setAttribute('aria-pressed',String(sound.enabled))
+    el.innerHTML=icon(sound.enabled?'volume':'mute')
+    el.onclick=()=>{sound.enabled=!sound.enabled;sound.start();sound.play('tap');bindSound()}
+  })
+}
+function selectGroup(nodes,prop,key){
+  const select=el=>{
+    prefs[prop]=Number(el.dataset[key])
+    for(const item of nodes)item.setAttribute('aria-pressed',String(item===el))
+    sound.start();sound.play('tap')
+  }
+  for(const el of nodes)el.onclick=()=>select(el)
+}
+function clean(){
+  keys.clear()
+  joy=null;turbo=false
+  if(game)game.charging=null
+  Object.assign(control,neutral())
+  $('pad').removeAttribute('style');$('thumb').removeAttribute('style')
+  all('#touch .down').forEach(e=>e.classList.remove('down'))
+}
+function panel(type,html){
+  if($('modal').hidden)sourceFocus=document.activeElement
+  $('card').className=type
+  $('card').innerHTML=html
+  display('modal',true)
+  $('card').scrollTop=0
+  $('card').querySelector('button:not(:disabled)')?.focus({preventScroll:true})
+}
+function closePanel(){
+  display('modal',false)
+  if(sourceFocus?.isConnected)sourceFocus.focus({preventScroll:true})
+  sourceFocus=null
+}
+function back(){
+  if(!game){closePanel();screen='home'}
+  else if(screen==='tips'||screen==='roster'||screen==='confirm')showPause()
+  else if(screen==='intermission-exit')interval()
+  else if(paused&&screen==='pause')resume()
+}
+const closeBtn='<button class="round" id="back" aria-label="Retour">'+icon('close')+'</button>'
+function roster(team){
+  screen='roster'
+  const members=squads[team]
+  const rows=(start,n,count,kind)=>Array.from({length:n},(_,i)=>{
+    const items=members.slice(start+i*count,start+(i+1)*count)
+    return `<div class="lineRow ${kind}"><i>${count===1?'G':i+1}</i>${items.map(p=>`<div class="player"><canvas width="128" height="124" data-id="${p.slot}"></canvas><span><b>nº ${p.no}</b>${p.name}</span></div>`).join('')}</div>`
+  }).join('')
+  panel('roster',`<div class="rosterTop"><h3>Alignements</h3><div class="options" id="rosterSides">${colors.map((s,i)=>`<button aria-pressed="${team===i}">${s}</button>`).join('')}</div>${closeBtn}</div>
+    <div class="rosterGrid"><div><h2 class="label">Attaquants</h2>${rows(0,4,3,'trio')}</div>
+    <div><h2 class="label">Défenseurs</h2>${rows(12,3,2,'duo')}<h2 class="label goalieLabel">Gardien</h2>${rows(18,1,1,'solo')}</div></div>`)
+  all('#rosterSides button').forEach((el,i)=>el.onclick=()=>roster(i))
+  all('[data-id]').forEach(el=>portrait(el,members[+el.dataset.id],logo))
+  on('back',back)
+}
+function tiltText(){return !tiltSupport?'Manette tactile':tilt?'Revenir au tactile':'Activer l’inclinaison'}
+function guide(){
+  screen='tips'
+  const duration=game?'':`<div class="pref"><b>Durée par période</b><div class="options">${[1,2,4].map(n=>`<button data-min="${n}" aria-pressed="${prefs.minutes===n}">${n} min</button>`).join('')}</div></div>`
+  panel('guide',`<header><h3>Commandes</h3>${closeBtn}</header>
+    <div class="hintGrid">
+      <div><b>Patiner</b><p>Glisse le pouce à gauche. Maintiens l’éclair pour accélérer. Au clavier, flèches et Maj.</p></div>
+      <div><b>Mise au jeu</b><p>Touche Passe ou X au signal « GO » pour prendre l’avantage à la mise au jeu.</p></div>
+      <div><b>Avec la rondelle</b><p>Passe ou X vers un coéquipier. Tiens Tir ou Espace et relâche. Vise en haut ou en bas avec la direction.</p></div>
+      <div><b>En défense</b><p>Changer ou X sélectionne un autre joueur. Contact ou Espace charge le porteur. Attention aux punitions !</p></div>
+      <div><b>Changement de ligne</b><p>Le banc change automatiquement. Appuie sur A · D ou L pour avancer d’un trio et d’un duo.</p></div>
+      <div><b>Chrono</b><p>Trois périodes de 20 minutes accélérées. Une mineure dure 2 minutes au cadran. Pause avec Échap.</p></div>
+    </div>${duration}<div class="pref"><div><b>Pilotage</b><p id="tiltStatus">${tilt?'Incline ton appareil pour patiner.':tiltSupport?'Tiens le téléphone en position de jeu.':'Clavier ou manette à l’écran.'}</p></div>
+    <button id="tilt" class="minor" ${tiltSupport?'':'disabled'}>${tiltText()}</button></div>
+    <footer><button class="primary" id="ready">Compris</button></footer>`)
+  selectGroup(all('[data-min]'),'minutes','min')
+  on('back',back);on('ready',back);on('tilt',toggleTilt)
+}
+async function toggleTilt(){
+  const status=$('tiltStatus'),button=$('tilt')
+  const fallback=()=>{tilt=false;sensorValue=null;anchor=null;button.textContent=tiltText();status.textContent='Manette tactile active.'}
+  if(tilt){fallback();return}
+  try{
+    if(typeof DeviceOrientationEvent.requestPermission==='function'&&await DeviceOrientationEvent.requestPermission()!=='granted')throw Error('indisponible')
+    tilt=true;anchor=null;sensorValue=null
+    status.textContent='Garde le téléphone stable…'
+    button.textContent=tiltText()
+    setTimeout(()=>{
+      if(!tilt)return
+      if(anchor)status.textContent='Inclinaison active. Touche la manette pour recentrer.'
+      else{fallback();status.textContent='Capteur indisponible. Utilise la manette.'}
+    },1250)
+  }catch{fallback();status.textContent='Capteur indisponible. Utilise la manette.'}
+}
+window.addEventListener('deviceorientation',e=>{
+  if(!tilt||e.beta==null||e.gamma==null)return
+  const sign=(window.screen.orientation?.angle??window.orientation)===270||window.orientation===-90?-1:1
+  const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180
+  const u=Math.sin(b)*sign,v=-Math.sin(g)*Math.cos(b)*sign
+  if(!anchor)anchor=[u,v]
+  const adjust=x=>Math.sign(x)*clamp((Math.abs(x)-.045)*3.9,0,1)
+  sensorValue={x:adjust(u-anchor[0]),y:adjust(v-anchor[1])}
+})
+function matchSummary(){
+  const g=game
+  return `<div class="scoreBig">Blancs <span>${g.score[0]} – ${g.score[1]}</span> Noirs</div>`
+}
+function showPause(){
+  if(!game||['break','final'].includes(game.phase))return
+  paused=true;clean();screen='pause'
+  panel('compact',`<header><button class="round sound" aria-label="Son"></button><h3>Pause</h3>${closeBtn}</header>${matchSummary()}
+  <p>Période ${game.period} · ${clockText(game.left)} · ${game.box.strength(0)} contre ${game.box.strength(1)}</p>
+  <button class="primary" id="resume">Reprendre</button>
+  <footer><button class="minor" id="seeTeams">Alignements</button><button class="minor" id="seeGuide">Commandes</button><button class="minor exit" id="quit">Quitter</button></footer>`)
+  bindSound();on('back',resume);on('resume',resume)
+  on('seeTeams',()=>roster(game.user));on('seeGuide',guide)
+  on('quit',()=>{
+    screen='confirm'
+    panel('compact','<h3>Quitter le match ?</h3><button id="stay" class="primary">Continuer à jouer</button><footer><button class="minor exit" id="leave">Retour au menu</button></footer>')
+    on('stay',resume);on('leave',home)
+  })
+}
+function resume(){
+  if(!game)return
+  clean();closePanel();screen='match';paused=false
+  prev=performance.now()
+  sound.start()
+}
+function nameAndNumber(p){
+  return p?p.name+' nº '+p.no:'But d’équipe'
+}
+function showSheet(team){
+  const g=game
+  const {rows,periods,events}=g.book.summary(team)
+  const list=events.slice().reverse().map(ev=>{
+    const assists=ev.assists.length?ev.assists.map(nameAndNumber).join(' et '):'Sans aide'
+    return `<li><time>P${ev.period} · ${clockText(Math.floor(ev.elapsed+.00001))}</time><div><b>${nameAndNumber(ev.scorer)}</b><small>${assists}</small></div></li>`
+  }).join('')
+  all('#tabs button').forEach((el,i)=>el.setAttribute('aria-pressed',String(team===i)))
+  $('sheet').innerHTML=`<div class="details">
+      <div class="byPeriod">${periods.map((value,i)=>`<span>P${i+1} <b>${i<g.period?value:'–'}</b></span>`).join('')}<span>Total <b>${events.length}</b></span></div>
+      <h2 class="label">Buts et passes</h2>
+      <ol class="scoring">${list||'<li class="empty">Aucun but pour les '+colors[team]+'.</li>'}</ol></div>
+    <div class="rows">
+      <table><thead><tr><th>Joueur</th><th>Buts</th><th>Passes</th><th>Pts</th></tr></thead><tbody>
+      ${rows.map(({player:p,goals,assists,points})=>`<tr class="${points?'earned':''}"><td><span>${p.no}</span>${p.name}</td><td>${goals}</td><td>${assists}</td><td>${points}</td></tr>`).join('')}
+      </tbody></table>
+    </div>`
+}
+function interval(){
+  clean()
+  const g=game,final=g.phase==='final',s=g.score
+  paused=true;screen=g.phase
+  const win=s[0]===s[1]?'Match nul':'Victoire des '+colors[s[0]>s[1]?0:1]
+  const title=final?win:(g.period===1?'1er entracte':'2e entracte')
+  panel('report',`<header><h3>${title}</h3>${matchSummary()}</header>
+    <div class="switch"><div id="tabs" class="options" role="group" aria-label="Équipe du sommaire">
+    ${colors.map((label,i)=>`<button><i class="disc team${i}"></i>${label}</button>`).join('')}</div>
+    <span>${final?'Sommaire final':'Cumul après la période '+g.period}</span></div>
+    <section id="sheet" aria-label="Sommaire du match"></section>
+    <footer><button class="minor" id="menu">Retour au menu</button>
+    <button class="primary" id="next">${final?'Rejouer':'Jouer la période '+(g.period+1)} ${icon('next')}</button></footer>`)
+  all('#tabs button').forEach((el,i)=>el.onclick=()=>showSheet(i))
+  showSheet(g.user)
+  on('next',()=>{if(final)start();else{g.next();resume()}})
+  on('menu',()=>{
+    if(final){home();return}
+    screen='intermission-exit'
+    panel('compact','<h3>Quitter le match ?</h3><button id="stay" class="primary">Revoir le sommaire</button><footer><button class="minor exit" id="leave">Retour au menu</button></footer>')
+    on('stay',interval);on('leave',home)
+  })
+}
+function home(){
+  cancelAnimationFrame(raf)
+  game=null;paused=false;screen='home';clean()
+  closePanel();display('home',true);display('match',false)
+  bindSound();$('play').focus({preventScroll:true})
+}
+function toast(msg,seconds){
+  $('toast').innerHTML=msg
+  display('toast',true);tipTimer=seconds
+}
+function event(type,info){
+  sound.play(type)
+  if(type==='busy')toast('Changement indisponible',.72)
+  if(type==='line')toast('Trio '+(game.att+1)+' · Duo '+(game.def+1),1.15)
+  if(type==='drop'&&game.left>1199)toast('Tu attaques '+(game.dir(game.user)>0?'à droite <b>→</b>':'à gauche <b>←</b>'),2.3)
+  if(type==='penalty'||type==='goal'||type==='save'){
+    const el=$('bill')
+    el.className=type
+    if(type==='goal')el.innerHTML=`<h3>But des ${colors[info.side]} !</h3>${info.who?`<small>${info.who.name} · nº ${info.who.no}</small>`:''}`
+    if(type==='goal'&&info.assists.length)el.innerHTML+='<small>Aides · '+info.assists.map(a=>a.name).join(' et ')+'</small>'
+    if(type==='save')el.innerHTML='<h3>Arrêt de '+game.goalie(info.side).name+' !</h3>'
+    if(type==='penalty'){
+      const name=p=>p.name+' nº '+p.no
+      const who=info.pair?name(info.who)+' + '+name(info.pair):colors[info.who.side]+' · '+name(info.who)
+      el.innerHTML=`<canvas width="144" height="148"></canvas><h3>${info.reason} · 2 min</h3><small>${who}</small>`
+      portrait(el.querySelector('canvas'),{ref:true},logo)
+    }
+  }
+  if(type==='break'||type==='final')interval()
+}
+function refreshHud(){
+  const g=game,a=g.box.strength(0),b=g.box.strength(1)
+  set('s0',g.score[0]);set('s1',g.score[1]);set('per','P'+g.period);set('time',clockText(g.left))
+  set('count',a+' contre '+b)
+  $('count').classList.toggle('odd',a!==b)
+  for(const s of [0,1]){
+    const times=g.box.active(s).map(p=>clockText(p.left))
+    if(g.box.list.some(p=>p.side===s&&p.state==='wait'))times.push('+')
+    set('box'+s,times.join(' · '))
+  }
+  display('bill',g.phase==='event')
+  display('draw',g.phase==='face')
+  display('toast',tipTimer>0&&g.inPlay&&!g.pending)
+  display('alert',!!g.pending)
+  if(g.phase==='face'){
+    const direction=g.dir(g.user)>0?'→':'←'
+    const msg=g.tap?'Prêt !':g.delay>.7?'Mise au jeu · '+colors[g.user]+' '+direction:'GO · '+(showTouch?'Passe':'X')+' !'
+    set('draw',msg)
+  }
+  set('lineText','A'+(g.att+1)+' · D'+(g.def+1))
+  set('primaryAction',g.onAttack||g.phase==='face'?'Tir':'Contact')
+  set('secondaryAction',g.onAttack||g.phase==='face'?'Passe':'Changer')
+  $('sprint').classList.toggle('low',g.tired===true)
+}
+function tick(now){
+  if(!game)return
+  const elapsed=clamp((now-prev)/1000,0,.115)
+  prev=now
+  if(!paused){
+    stepTime+=elapsed
+    tipTimer-=elapsed
+    const active=poll()
+    while(stepTime>=1/100&&!paused){
+      game.update(1/100,active)
+      stepTime-=1/100
+    }
+    refreshHud()
+    view.draw(game)
+  }
+  raf=requestAnimationFrame(tick)
+}
+function start(){
+  cancelAnimationFrame(raf)
+  sound.start();sound.play('tap')
+  clean();closePanel();display('match',true);display('home',false)
+  paused=false;screen='match';stepTime=0;tipTimer=0
+  if(!view)view=new View($('rink'),logo)
+  game=new Game({...prefs,emit:event})
+  prev=performance.now()
+  raf=requestAnimationFrame(tick)
+}
+function action(code){if(game&&!paused)game.act(code)}
+function poll(){
+  let x=0,y=0
+  for(const code of keys){
+    if(['ArrowUp','KeyW','KeyZ'].includes(code))y--
+    if(['ArrowDown','KeyS'].includes(code))y++
+    if(['ArrowLeft','KeyA','KeyQ'].includes(code))x--
+    if(['ArrowRight','KeyD'].includes(code))x++
+  }
+  if(x||y)return {x,y,boost:turbo||keys.has('ShiftLeft')||keys.has('ShiftRight')}
+  const v=tilt&&!joy&&sensorValue?sensorValue:control
+  return {x:v.x,y:v.y,boost:turbo||keys.has('ShiftLeft')||keys.has('ShiftRight')}
+}
+document.addEventListener('keydown',e=>{
+  const code=e.code
+  if(code==='Escape'){
+    if(screen==='match')showPause()
+    else back()
+    return
+  }
+  if(!$('modal').hidden&&code==='Tab'){
+    const buttons=all('#card button:not(:disabled)')
+    const first=buttons[0],last=buttons.at(-1)
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}
+    return
+  }
+  if(!game||paused||e.ctrlKey||e.altKey||e.metaKey)return
+  if(code==='KeyP'){showPause();return}
+  if(['ArrowUp','ArrowLeft','ArrowRight','ArrowDown','Space','KeyX','KeyL','KeyW','KeyQ','KeyZ','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(code)){
+    e.preventDefault()
+    if(e.repeat)return
+    keys.add(code)
+    if(code==='KeyX')action('pass')
+    if(code==='Space')action('press')
+    if(code==='KeyL')action('shift')
+  }
+})
+document.addEventListener('keyup',e=>{
+  if(keys.has(e.code)&&e.code==='Space')action('release')
+  keys.delete(e.code)
+})
+function watch(id,down,up){
+  const el=$(id)
+  let pointer=null
+  el.addEventListener('pointerdown',e=>{
+    if(paused||!game||pointer!=null)return
+    e.preventDefault()
+    pointer=e.pointerId
+    el.setPointerCapture(e.pointerId);el.classList.add('down')
+    down(e)
+  })
+  const end=e=>{
+    if(pointer!==e.pointerId)return
+    el.classList.remove('down');pointer=null;up(e)
+  }
+  for(const t of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(t,end)
+}
+watch('primaryAction',()=>action('press'),e=>{
+  if(e.type==='pointercancel'&&game)game.charging=null
+  else action('release')
+})
+watch('secondaryAction',()=>action('pass'),()=>{})
+watch('sprint',()=>{turbo=true},()=>{turbo=false})
+const zone=$('padZone'),pad=$('pad')
+function movePad(e){
+  if(!joy||joy.id!==e.pointerId)return
+  const dx=e.clientX-joy.x,dy=e.clientY-joy.y,r=Math.max(Math.hypot(dx,dy),joy.r)
+  control.x=dx/r;control.y=dy/r
+  $('thumb').style.transform='translate('+(control.x*joy.r)+'px,'+(control.y*joy.r)+'px)'
+}
+watch('padZone',e=>{
+  const rect=zone.getBoundingClientRect(),radius=pad.offsetWidth/2
+  joy={id:e.pointerId,x:e.clientX,y:e.clientY,r:radius*.64}
+  pad.style.left=e.clientX-rect.x-radius+'px'
+  pad.style.top=e.clientY-rect.y-radius+'px'
+  if(tilt)anchor=null
+  movePad(e)
+},()=>{
+  joy=null;control.x=control.y=0
+  pad.removeAttribute('style');$('thumb').removeAttribute('style')
+})
+zone.addEventListener('pointermove',movePad)
+document.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'&&!showTouch){document.body.classList.add('touch');showTouch=true}
+},{passive:true})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&game&&!paused)showPause()})
+window.addEventListener('blur',()=>{if(game&&!paused)showPause()})
+vertical.addEventListener('change',()=>{
+  anchor=null
+  if(vertical.matches&&game&&!paused)showPause()
+})
+small.addEventListener('change',()=>{showTouch=small.matches||document.body.classList.contains('touch')})
+document.addEventListener('fullscreenchange',setupIcons)
+$('match').addEventListener('contextmenu',e=>e.preventDefault())
+on('play',start);on('lineups',()=>roster(prefs.team));on('guide',guide)
+on('pause',showPause);on('lines',()=>action('shift'))
+selectGroup(all('[data-side]'),'team','side')
+selectGroup(all('[data-level]'),'difficulty','level')
+setupIcons()
+Promise.all([logo.decode(),document.fonts.ready]).then(()=>{if(view){view.redraw();view.w=0}}).catch(()=>{})
+if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname!=='localhost'){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{})
+}

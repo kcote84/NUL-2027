@@ -1,0 +1,12 @@
+{
+  "name":"NUL 2027 · Hockey de garage",
+  "short_name":"NUL 2027",
+  "lang":"fr-CA",
+  "start_url":"./",
+  "scope":"./",
+  "display":"fullscreen",
+  "orientation":"landscape",
+  "background_color":"#041326",
+  "theme_color":"#051527",
+  "icons":[{"src":"assets/icone.png","type":"image/png","sizes":"512x512"}]
+}

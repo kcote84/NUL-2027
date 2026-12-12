@@ -1,0 +1,6 @@
+{
+  "name":"nul-2027",
+  "private":true,
+  "type":"module",
+  "scripts":{"test":"node --test test/*.test.js", "pack":"node tools/pack.mjs"}
+}

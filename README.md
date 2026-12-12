@@ -1,0 +1,53 @@
+# NUL 2027
+
+[**Jouer dans le navigateur**](https://kcote84.github.io/NUL-2027/)
+
+Les Blancs contre les Noirs, à Rivière-du-Loup. Un jeu de hockey de garage en solo contre l’ordinateur. Chaque équipe garde quatre trios, trois paires de défenseurs et un gardien. Les lignes tournent automatiquement et les équipes changent de côté à chaque période.
+
+![Deux patineurs de la NUL en poursuite de la rondelle](assets/duel.webp)
+
+## Commencer un match
+
+Tourne le téléphone à l’horizontale. Choisis ton équipe et le niveau Recrue, Pro ou Étoile. Dans **Commandes**, règle la durée d’une période à 1, 2 ou 4 minutes de jeu actif. Le cadran affiche 20 minutes accélérées. Les arrêts de jeu suspendent le temps.
+
+| Action | Téléphone | Clavier |
+| --- | --- | --- |
+| Mise au jeu | Passe au signal GO | X au signal GO |
+| Patiner | Glisser à gauche de l’écran | Flèches, WASD ou ZQSD |
+| Accélérer | Maintenir l’éclair | Maj |
+| Passer | Diriger le patineur et toucher Passe | Direction et X |
+| Tirer | Maintenir Tir, viser vers le haut ou le bas, relâcher | Espace et direction |
+| Changer de joueur en défense | Changer | X |
+| Charger le porteur | Contact | Espace |
+| Changer de lignes | Bouton A · D | L |
+| Pause | Bouton de pause | Échap ou P |
+
+L’anneau turquoise indique le joueur que tu diriges. Le bouton A · D affiche le trio et le duo en jeu. Le porteur finit son jeu avant de rentrer au banc.
+
+### Jouer par inclinaison
+
+Sur un appareil compatible, ouvre **Commandes**, tiens le téléphone dans ta position de jeu et choisis **Activer l’inclinaison**. Accorde l’accès au capteur si ton navigateur le demande. Touche la manette pour recentrer le pilotage. Les commandes tactiles restent utilisables si le capteur est indisponible.
+
+### Le sifflet et le sommaire
+
+L’arbitre signale les fautes en levant le bras. Une mineure dure deux minutes au cadran. Selon les punitions en cours, les équipes se retrouvent à cinq, quatre ou trois patineurs. Une troisième mineure attend une place au cadran. Un but en avantage numérique libère la mineure admissible ayant le moins de temps à purger. Une paire de mineures simultanées à effectif complet donne un quatre contre quatre. Si une pénalité est déjà au cadran, une nouvelle paire se compense.
+
+Ces mécanismes s’inspirent des [règles 15, 16, 19 et 26 de la LNH](https://media.nhl.com/site/asset/public/ext/2025-26/2025-26Rules.pdf#page=38). L’arbitrage est volontairement fréquent. La simulation couvre les mineures et accepte un match nul après trois périodes. Les hors-jeu, les dégagements refusés, les majeures et la prolongation ne sont pas simulés.
+
+Aux deux entractes et à la fin du match, consulte les onglets **Blancs** et **Noirs**. Les buts, les passes et les points sont ceux de la partie en cours. Le jeu crédite jusqu’à deux passeurs distincts avant chaque but. Une récupération adverse ou une remise en jeu interrompt la séquence.
+
+## Effectifs et vie privée
+
+Les alignements s’inspirent de l’automne 2026. Les positions et les numéros de remplacement servent au jeu. Certains chandails ont été portés par plusieurs personnes. Les avatars sont stylisés, les joueurs sont identifiés par leur prénom et leur numéro. Les photos personnelles, les feuilles de match, les fiches de saison et les cotes individuelles ne sont pas publiées. Le code et les paramètres de simulation sont publics.
+
+Le jeu conserve la partie en mémoire dans le navigateur. Une nouvelle partie repart de zéro. Aucun compte, service d’analyse ou appel à un site de statistiques n’est requis.
+
+## Développement
+
+Le jeu utilise Canvas 2D, Web Audio et les événements de pointeur. Il se lance depuis un serveur HTTP statique, sans installation de dépendances. Avec Python, ouvrir le dossier du projet et lancer `python -m http.server 8000 --bind 127.0.0.1`, puis ouvrir [le jeu local](http://127.0.0.1:8000/).
+
+- `npm test` exécute les tests de la simulation avec Node.js 22 ou plus récent.
+- `npm run pack` produit `dist/NUL-2027.html`, un fichier autonome à ouvrir directement dans un navigateur.
+- Le site publié utilise un cache hors ligne. Modifier la version dans `sw.js` à chaque mise à jour des ressources.
+
+Le blason a été fourni par la ligue pour ce projet. Les illustrations de couverture sont originales. Les polices Barlow et Barlow Condensed sont incluses sous [licence SIL Open Font](assets/OFL.txt).

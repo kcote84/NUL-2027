@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#051527">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="description" content="NUL 2027, le hockey de garage à Rivière-du-Loup. Les Blancs contre les Noirs, trois périodes et un arbitre qui aime son sifflet.">
+  <title>NUL 2027 · Hockey de garage</title>
+  <link rel="icon" href="assets/embleme.png">
+  <link rel="apple-touch-icon" href="assets/icone.png">
+  <link rel="manifest" href="app.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <img id="logo" src="assets/embleme.png" hidden alt="">
+  <main id="home" class="page">
+    <div class="art"></div>
+    <header class="top">
+      <div class="brand"><img class="shield" alt="NUL"><span>National Underground League</span></div>
+      <div class="tools">
+        <button class="round sound" aria-label="Son" title="Son" aria-pressed="true"></button>
+        <button class="round expand" aria-label="Plein écran" title="Plein écran"></button>
+      </div>
+    </header>
+    <section id="lobby">
+      <h1>NUL <b>2027</b></h1>
+      <div class="location"><i></i>Rivière-du-Loup <span>◆</span> Québec <i></i></div>
+      <div class="option">
+        <h2>Ton équipe</h2>
+        <div class="options" id="sideSelect" role="group" aria-label="Ton équipe">
+          <button data-side="0" aria-pressed="true"><span class="kit"></span>Blancs<span class="choice"></span></button>
+          <button data-side="1" aria-pressed="false"><span class="kit"></span>Noirs<span class="choice"></span></button>
+        </div>
+      </div>
+      <div class="option">
+        <h2>Difficulté</h2>
+        <div class="options" id="diff" role="group" aria-label="Difficulté">
+          <button aria-pressed="false" data-level="0">Recrue</button>
+          <button aria-pressed="true" data-level="1">Pro</button>
+          <button aria-pressed="false" data-level="2">Étoile</button>
+        </div>
+      </div>
+      <button class="primary" id="play"><span>Jouer</span><span class="chev"></span></button>
+      <nav>
+        <button id="lineups"><span data-icon="people"></span>Alignements</button>
+        <button id="guide"><span data-icon="controller"></span>Commandes</button>
+      </nav>
+    </section>
+  </main>
+  <main id="match" class="page" hidden>
+    <div id="hud">
+      <button id="pause" class="round" aria-label="Pause" data-icon="pause"></button>
+      <div id="score">
+        <div id="white"><span class="dot"></span>BLANCS <strong id="s0">0</strong></div>
+        <div class="clock"><em id="per">P1</em><span id="time">20:00</span></div>
+        <div id="black"><strong id="s1">0</strong> NOIRS<span class="dot"></span></div>
+      </div>
+      <button id="lines" title="Changer de trio et de duo" aria-label="Changer les lignes"><span data-icon="cycle"></span><span id="lineText">A1 · D1</span></button>
+    </div>
+    <div id="ice">
+      <canvas id="rink" aria-label="Patinoire et match des Blancs contre les Noirs"></canvas>
+      <div id="state"><span id="box0"></span><b id="count"></b><span id="box1"></span></div>
+      <div id="alert" hidden>Punition à retardement</div>
+      <div id="bill" hidden aria-live="polite"></div>
+      <div id="draw" hidden></div>
+      <div id="toast" hidden></div>
+      <div id="touch">
+        <div id="padZone"><div id="pad"><div id="thumb"></div></div></div>
+        <button id="primaryAction" aria-label="Tir ou contact">Tir</button>
+        <button id="secondaryAction" aria-label="Passe ou changement de joueur">Passe</button>
+        <button id="sprint" aria-label="Accélérer"><span data-icon="bolt"></span></button>
+      </div>
+    </div>
+    <div id="keys"><span><kbd>↑ ← ↓ →</kbd> Patiner</span><span><kbd>X</kbd> Passe / Changer</span><span><kbd>Espace</kbd> Tir / Contact</span><span><kbd>Maj</kbd> Accélérer</span><span><kbd>L</kbd> Lignes</span></div>
+  </main>
+  <section id="modal" class="page" hidden role="dialog" aria-modal="true" aria-label="Menu">
+    <article id="card"></article>
+  </section>
+  <div id="rotate" class="page">
+    <img class="shield" alt="NUL">
+    <h2>NUL <b>2027</b></h2>
+    <span data-icon="rotate"></span>
+    <strong>Tourne ton téléphone</strong>
+    <p>La partie se joue en mode paysage.</p>
+    <button class="expand minor">Plein écran</button>
+  </div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
