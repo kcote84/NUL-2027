@@ -12,7 +12,7 @@ const prefs={team:0,difficulty:1,minutes:2}
 const small=matchMedia('(pointer:coarse),(max-height:540px)')
 const vertical=matchMedia('(orientation:portrait)')
 let game=null,screen='home',paused=false,showTouch=small.matches
-let view,sourceFocus=null,raf=0,prev=0,stepTime=0
+let view,sourceFocus=null,raf=0,prev=0
 let tilt=false,anchor=null,sensorValue=null,tipTimer=0
 let joy=null,turbo=false
 const tiltSupport=typeof window.DeviceOrientationEvent!=='undefined' && window.isSecureContext
@@ -230,7 +230,7 @@ function event(type,info){
     el.className=type
     if(type==='goal')el.innerHTML=`<h3>But des ${colors[info.side]} !</h3>${info.who?`<small>${info.who.name} · nº ${info.who.no}</small>`:''}`
     if(type==='goal'&&info.assists.length)el.innerHTML+='<small>Aides · '+info.assists.map(a=>a.name).join(' et ')+'</small>'
-    if(type==='save')el.innerHTML='<h3>Arrêt de '+game.goalie(info.side).name+' !</h3>'
+    if(type==='save')el.innerHTML='<h3>'+game.goalie(info.side).name+' fait l’arrêt !</h3>'
     if(type==='penalty'){
       const name=p=>p.name+' nº '+p.no
       const who=info.pair?name(info.who)+' + '+name(info.pair):colors[info.who.side]+' · '+name(info.who)
@@ -266,16 +266,13 @@ function refreshHud(){
 }
 function tick(now){
   if(!game)return
-  const elapsed=clamp((now-prev)/1000,0,.115)
-  prev=now
+  const elapsed=Math.max(0,(now-prev)/1000)
+  prev=Math.max(prev,now)
+  // Si l'appareil se réveille, éviter de jouer un long passage sans le joueur.
+  if(!paused&&elapsed>2)showPause()
   if(!paused){
-    stepTime+=elapsed
     tipTimer-=elapsed
-    const active=poll()
-    while(stepTime>=1/100&&!paused){
-      game.update(1/100,active)
-      stepTime-=1/100
-    }
+    game.advance(elapsed,poll())
     refreshHud()
     view.draw(game)
   }
@@ -285,7 +282,7 @@ function start(){
   cancelAnimationFrame(raf)
   sound.start();sound.play('tap')
   clean();closePanel();display('match',true);display('home',false)
-  paused=false;screen='match';stepTime=0;tipTimer=0
+  paused=false;screen='match';tipTimer=0
   if(!view)view=new View($('rink'),logo)
   game=new Game({...prefs,emit:event})
   prev=performance.now()

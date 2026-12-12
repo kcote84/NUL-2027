@@ -46,6 +46,7 @@ export class Game {
     this.keepers=[]
     this.liveTime=0
     this.total=0
+    this.remainder=0
     this.benchTime=0
     this.ref={x:-40,y:-195,angle:0,step:0}
     this.effects=[]
@@ -325,6 +326,16 @@ export class Game {
   freeze(s){
     if(this.pending){this.assess();return}
     this.stop('save',.72,{side:s,x:-this.dir(s)*360,y:this.puck.y<0?-118:118})
+  }
+  // Le cadran et la physique avancent par centièmes, même si une image tarde.
+  advance(seconds,input=neutral()){
+    this.remainder+=Math.max(0,seconds)
+    while(this.remainder>=.01-1e-9){
+      if(this.phase==='break'||this.phase==='final')break
+      this.remainder-=.01
+      this.update(.01,input)
+    }
+    if(this.phase==='break'||this.phase==='final')this.remainder=0
   }
   update(dt,input=neutral()){
     this.input=input

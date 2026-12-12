@@ -186,6 +186,33 @@ test('Changement de possession, arrêt, but sans aide et remise à zéro',()=>{
   assert.equal(g.book.chain.length,0)
   assert.equal(fresh().book.goals.length,0)
 })
+test('Même patinage, même chrono et même mineure de 1 à 144 images par seconde',()=>{
+  const run=fps=>{
+    const g=fresh(42,{minutes:1})
+    g.box.minor(bl[16])
+    g.drop()
+    const input={x:.6,y:-.2,boost:false}
+    for(let i=0;i<2*fps;i++)g.advance(1/fps,input)
+    return [g.left,g.box.active(1)[0].left,g.sk.map(p=>[p.x,p.y]),g.puck.x,g.puck.y]
+  }
+  const reference=run(60)
+  assert.ok(Math.abs(reference[0]-1160)<1e-6)
+  assert.ok(Math.abs(reference[1]-80)<1e-6)
+  for(const fps of [1,4,24,30,90,144])assert.deepEqual(run(fps),reference)
+})
+test('Le temps résiduel à la sirène ne déborde pas sur la période suivante',()=>{
+  const g=fresh(42,{minutes:1})
+  g.drop()
+  g.left=1
+  g.advance(1.12)
+  assert.equal(g.phase,'break')
+  assert.equal(g.left,0)
+  g.next()
+  const delay=g.delay
+  g.advance(.01)
+  assert.equal(g.delay,delay-.01)
+  assert.equal(g.left,1200)
+})
 test('Écarts de patinage mesurables à commande identique',()=>{
   const times=squads.flat().filter(p=>!p.goalie).map(p=>{
     const g=fresh(1,{team:p.side})
